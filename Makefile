@@ -19,7 +19,7 @@ PHONIX=$(BIN_DIR)/phonix.exe
 PHONIX_TEST=$(BIN_DIR)/phonix.test.dll
 PHONIX_TESTE2E=$(BIN_DIR)/phonix.teste2e.dll
 ANTLR=$(BIN_DIR)/$(ANTLR_DLL)
-NUNIT=$(shell which nunit-console)
+NUNIT=$(shell which nunit-console) -framework=4.0
 DEB=phonix_$(VERSION)_i386.deb
 
 DOC_SRC=$(DOC_DIR)/phonix.texinfo
@@ -28,21 +28,21 @@ DOC_HTML=$(DOC_DIR)/PhonixManual.html
 DOC_INFO=$(DOC_DIR)/phonix.info
 
 RESX_FILES=$(wildcard $(RESOURCE_DIR)/*)
-CS_FILES=$(wildcard $(CORE_DIR)/*.cs $(PARSER_DIR)/*.cs)
-TEST_FILES=$(CS_FILES) $(wildcard *.cs $(TEST_DIR)/*.cs)
-TESTE2E_FILES=$(wildcard *.cs $(TESTE2E_DIR)/*.cs)
-PARSER_FILES=$(PARSER_DIR)/PhonixLexer.cs $(PARSER_DIR)/PhonixParser.cs
+CS_FILES=$(sort $(wildcard $(CORE_DIR)/*.cs $(PARSER_DIR)/*.cs))
+TEST_FILES=$(sort $(CS_FILES) $(wildcard *.cs $(TEST_DIR)/*.cs))
+TESTE2E_FILES=$(sort $(wildcard *.cs $(TESTE2E_DIR)/*.cs))
+PARSER_FILES=Parser/PhonixLexer.cs Parser/PhonixParser.cs
 DOC_FILES=$(DOC_PDF) $(DOC_HTML) $(DOC_INFO)
 EX_FILES=$(wildcard $(EX_DIR)/*)
 
-PHONIX_DEPENDS=parser $(CS_FILES) $(RESX_FILES) $(ANTLR)
+PHONIX_DEPENDS=parser $(CS_FILES) $(PARSER_FILES) $(RESX_FILES) $(ANTLR)
 
 LINK_RESOURCES=$(foreach resource,$(RESX_FILES),-resource:$(resource))
 
 GMCS=gmcs $(CS_DEBUG) -nowarn:2002 -warn:4 -warnaserror -r:Antlr3.Runtime.dll -lib:./lib -out:$@
 
 $(PHONIX): $(PHONIX_DEPENDS)
-	$(GMCS) -optimize+ $(CS_FILES) $(PARSER_FILES) $(LINK_RESOURCES)
+	$(GMCS) -optimize+ $(sort $(CS_FILES) $(PARSER_FILES)) $(LINK_RESOURCES)
 
 parser: $(PARSER_FILES)
 
@@ -73,11 +73,11 @@ debug: PARSE_DEBUG=-debug
 debug: CS_DEBUG=-debug -define:debug
 debug: clean $(PHONIX)
 
-$(PHONIX_TEST): $(TEST_FILES) $(RESX_FILES)
-	$(GMCS) -t:library -optimize- -debug -d:test -r:nunit.framework.dll -lib:/usr/lib/cli/nunit.framework-2.5/ $(TEST_FILES) $(PARSER_FILES) $(LINK_RESOURCES)
+$(PHONIX_TEST): $(TEST_FILES) $(RESX_FILES) $(PARSER_FILES)
+	$(GMCS) -t:library -optimize- -debug -d:test -r:nunit.framework.dll -lib:/usr/lib/cli/nunit.framework-2.6/ $(TEST_FILES) $(LINK_RESOURCES)
 
 $(PHONIX_TESTE2E): $(TESTE2E_FILES)
-	$(GMCS) -t:library -optimize- -debug -r:nunit.framework.dll -lib:/usr/lib/cli/nunit.framework-2.5/ $(TESTE2E_FILES)
+	$(GMCS) -t:library -optimize- -debug -r:nunit.framework.dll -lib:/usr/lib/cli/nunit.framework-2.6/ $(TESTE2E_FILES)
 
 doc: $(DOC_FILES)
 
@@ -114,7 +114,9 @@ $(DEB): $(PHONIX_DEPENDS) phonix.sh COPYRIGHT
 	rm -rf $(TARFILE) $(DEB_DIR)
 	tar -cf $(TARFILE) --exclude-vcs *
 	mkdir $(DEB_DIR)
-	cd $(DEB_DIR); tar -xf ../$(TARFILE); debuild -uc -us
+	cd $(DEB_DIR); \
+		tar -xf ../$(TARFILE); \
+		debuild -uc -us --lintian-opts --profile debian
 
 clean:
 	rm -f phonix Test*.* *NUnitPrimaryTrace.txt $(PARSER_FILES) $(DOC_FILES) $(TARFILE) phonix_$(VERSION)*

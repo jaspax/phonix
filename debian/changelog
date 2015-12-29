@@ -1,9 +1,16 @@
+phonix (0.8.2) unstable; urgency=low
+
+  * Fixed the build process to handle setup on a clean machine
+  * Updated multiple toolsets to current versions
+
+ -- Jesse Bangs <jaspax@gmail.com>  Tue, 29 Dec 2015 19:26:58 +0000
+
 phonix (0.8.1) unstable; urgency=low
 
   * Fixed some bugs in feature value groups
   * Better messages for scalar ranges
 
- -- Jesse Bangs <jaspax@gmail.com>  Mon, 08 Aug 2012 06:48:25 -0500
+ -- Jesse Bangs <jaspax@gmail.com>  Wed, 08 Aug 2012 06:48:25 -0500
 
 phonix (0.8.0) unstable; urgency=low
 

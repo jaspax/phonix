@@ -1,1 +1,0 @@
-This is a temporary file meant to work around the fact that git will not check in an empty directory
