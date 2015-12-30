@@ -2,7 +2,6 @@
 
 VERSION=$(shell cat Resx/version)
 TARFILE=phonix.$(VERSION).tar
-DEB_DIR=phonix-$(VERSION)
 
 CORE_DIR=Core
 RESOURCE_DIR=Resx
@@ -14,13 +13,17 @@ DOC_DIR=doc
 EX_DIR=examples
 PERF_DIR=perf
 ANTLR_DLL=Antlr3.Runtime.dll
+PKG_DIR=pkg
+DEB_DIR=$(PKG_DIR)/phonix-$(VERSION)
 
+ARCH = $(shell getconf LONG_BIT)
 PHONIX=$(BIN_DIR)/phonix.exe
 PHONIX_TEST=$(BIN_DIR)/phonix.test.dll
 PHONIX_TESTE2E=$(BIN_DIR)/phonix.teste2e.dll
 ANTLR=$(BIN_DIR)/$(ANTLR_DLL)
 NUNIT=$(shell which nunit-console) -framework=4.0
-DEB=phonix_$(VERSION)_i386.deb
+DEB_32=$(PKG_DIR)/phonix_$(VERSION)_i386.deb
+DEB_64=$(PKG_DIR)/phonix_$(VERSION)_amd64.deb
 
 DOC_SRC=$(DOC_DIR)/phonix.texinfo
 DOC_PDF=$(DOC_DIR)/PhonixManual.pdf
@@ -49,9 +52,9 @@ parser: $(PARSER_FILES)
 test: parser $(PHONIX_TEST) $(ANTLR)
 	$(NUNIT) $(PHONIX_TEST) -labels 1>TestLog.txt 2>&1
 
-teste2e: $(PHONIX_TESTE2E) $(DEB)
+teste2e: $(PHONIX_TESTE2E) $(DEB_$(ARCH))
 	sudo dpkg -r phonix
-	sudo dpkg -i $(DEB)
+	sudo dpkg -i $(DEB_$(ARCH))
 	$(NUNIT) $(PHONIX_TESTE2E) -labels 1>TestE2ELog.txt 2>&1
 
 prof: $(PHONIX)
@@ -107,16 +110,26 @@ install: $(PHONIX) doc
 	install -m 0755 -t $(LIBDIR)/phonix $(PHONIX) $(ANTLR)
 	install -m 0755 -D phonix.sh $(BINDIR)/phonix
 
-deb: $(DEB)
+deb: $(DEB_$(ARCH))
+deb32: $(DEB_32)
+deb64: $(DEB_32)
 
-$(DEB): $(PHONIX_DEPENDS) phonix.sh COPYRIGHT
+$(TARFILE): $(PHONIX_DEPENDS) phonix.sh COPYRIGHT 
 	cp -u COPYRIGHT debian/copyright
 	rm -rf $(TARFILE) $(DEB_DIR)
 	tar -cf $(TARFILE) --exclude-vcs *
-	mkdir $(DEB_DIR)
+
+$(DEB_64): $(TARFILE)
+	mkdir -p $(DEB_DIR)
 	cd $(DEB_DIR); \
-		tar -xf ../$(TARFILE); \
-		debuild -uc -us --lintian-opts --profile debian
+		tar -xf ../../$(TARFILE); \
+		debuild -uc -us -aamd64 --lintian-opts --profile debian
+
+$(DEB_32): $(TARFILE)
+	mkdir -p $(DEB_DIR)
+	cd $(DEB_DIR); \
+		tar -xf ../../$(TARFILE); \
+		debuild -uc -us -aamd64 --lintian-opts --profile debian
 
 clean:
 	rm -f phonix Test*.* *NUnitPrimaryTrace.txt $(PARSER_FILES) $(DOC_FILES) $(TARFILE) phonix_$(VERSION)*
