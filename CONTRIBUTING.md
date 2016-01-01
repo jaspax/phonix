@@ -1,3 +1,7 @@
+# Developer Guide
+
+## Build requirements
+
 Phonix is built on Linux using the Mono framework implementation of .NET. The following
 instructions assume that you have a Debian-like system (I use Ubuntu Server, personally).
 
@@ -15,6 +19,8 @@ If you're running some variant of debian, then you should install all of the fol
     default-jre
     nunit-console (= 2.6)
     texinfo
+
+## Building and installing
 
 Once you have all of the requirements, building is done with a standard Makefile. Yeah, it's
 `make`. We do things old-skool around here; no fancy `.csproj` files for us. Fortunately our
@@ -41,4 +47,32 @@ actually invokes the compiled and installed binary. (This may run 1-2 minutes an
 you to require a sudoer password.)
 
 There are other targets that you can find in the Makefile, but you rarely need to use any of
-them directly.
+them directly.  
+
+# Release Checklist
+
+1. Update `Resx\version` to the current version number
+2. Ensure that all issues slated for the release are fixed
+3. Update docs in the wiki
+4. Run through the release process below
+
+## Release Process
+
+Confirm there are no changes in the working copy.
+
+Run all of the following, and ensure that there are no errors:
+
+    make test
+    make teste2e
+    make doc
+    make zip
+    make deb
+
+Create a git tag like so, filling in $VERSION and $MESSAGE as appropriate:
+
+    git tag -a $VERSION -m $MESSAGE
+
+Push the tag to GitLab.
+
+On GitLab, modify the release notes and add the .zip, .pdf, and .html files for
+the current release.
