@@ -74,5 +74,7 @@ Create a git tag like so, filling in $VERSION and $MESSAGE as appropriate:
 
 Push the tag to GitLab.
 
+    git push origin $VERSION
+
 On GitLab, modify the release notes and add the .zip, .pdf, and .html files for
 the current release.

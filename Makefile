@@ -127,7 +127,7 @@ $(DEB_32): $(TARFILE)
 	mkdir -p $(DEB_DIR)
 	cd $(DEB_DIR); \
 		tar -xf ../../$(TARFILE); \
-		debuild -uc -us -aamd64 --lintian-opts --profile debian
+		debuild -uc -us -ai386 --lintian-opts --profile debian
 
 clean:
 	rm -f phonix Test*.* *NUnitPrimaryTrace.txt $(PARSER_FILES) $(DOC_FILES) $(TARFILE) phonix_$(VERSION)*
