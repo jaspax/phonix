@@ -1,8 +1,8 @@
-This file contains build instructions and requirements for building Phonix.
+Phonix is built on Linux using the Mono framework implementation of .NET. The following
+instructions assume that you have a Debian-like system (I use Ubuntu Server, personally).
 
-The Phonix build assumes that you have the usual suite of Linux and GNU dev utils, which are
-standard on almost any distribution of Linux or POSIX these days. Aside from those, you need
-the following:
+The Phonix uses the usual suite of Linux and GNU dev utils, which are standard on almost any
+distribution of Linux or POSIX these days. Aside from those, you need the following:
 
 * A Java Runtime v. 1.5 or greater
 * The Mono .NET runtime and build tools, including gmcs
@@ -10,21 +10,35 @@ the following:
 
 If you're running some variant of debian, then you should install all of the following:
 
-debhelper (>= 7.0.50~)
-mono-devel (>= 2.10.0)
-default-jre
-nunit-console (>= 2.6)
-texinfo
+    debhelper (>= 7.0.50~)
+    mono-devel (>= 2.10.0)
+    default-jre
+    nunit-console (= 2.6)
+    texinfo
 
-Once you have all of the requirements, building should be very simple:
+Once you have all of the requirements, building is done with a standard Makefile. Yeah, it's
+`make`. We do things old-skool around here; no fancy `.csproj` files for us. Fortunately our
+build is very simple, and the available targets are pretty straightforward.
 
-make 
-make test 
-sudo make install
+    make 
+    make test 
+    sudo make install
 
-There are a variety of other targets in the Makefile, but you probably won't need them
-except under unusual circumstances. Note that the "install" target is kind of shaky right
-now, and might fail if you have an unusual system configuration. Also note that the relative
-paths in the Makefile all assume that you are building from the root. Running "make" in any
-subdirectory is not supported. Since the directory structure is currently very flat, this is
-rarely a problem.
+Note that the "install" target is kind of shaky right now, and might fail if you have an
+unusual system configuration. Also note that the relative paths in the Makefile all assume
+that you are building from the root of the repository. Running "make" in any subdirectory is
+not supported.  Since the directory structure is currently very flat, this is rarely a
+problem.
+
+Here are a few other makefile targets that you might want to use:
+
+`make doc` - build the documentation files
+
+`make deb` - build the .deb files for installing packages onto debian
+
+`make teste2e` - build the installation package, install it, then run a test suite that
+actually invokes the compiled and installed binary. (This may run 1-2 minutes and require
+you to require a sudoer password.)
+
+There are other targets that you can find in the Makefile, but you rarely need to use any of
+them directly.
