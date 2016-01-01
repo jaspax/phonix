@@ -112,8 +112,8 @@ deb: $(DEB_$(ARCH))
 deb32: $(DEB_32)
 deb64: $(DEB_32)
 
-$(TARFILE): $(PHONIX_DEPENDS) phonix.sh COPYRIGHT 
-	cp -u COPYRIGHT debian/copyright
+$(TARFILE): $(PHONIX_DEPENDS) phonix.sh LICENSE
+	cp -u LICENSE debian/copyright
 	rm -rf $(TARFILE) $(DEB_DIR)
 	tar -cf $(TARFILE) --exclude-vcs *
 

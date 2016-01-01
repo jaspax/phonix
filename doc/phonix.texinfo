@@ -8,7 +8,7 @@
 @end direntry
 
 @copying
-Copyright @copyright{} 2009-2010 Jesse Bangs.
+Copyright @copyright{} 2009-2015 Jesse Bangs.
 
 This manual and Phonix itself are licensed under the BSD license.
 
@@ -1943,6 +1943,6 @@ output form in Romanian orthography.
 @node License
 @appendix License
 
-@include COPYRIGHT
+@include LICENSE
 
 @bye
