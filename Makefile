@@ -1,5 +1,3 @@
-# Look at how awesome and short my makefile is
-
 VERSION=$(shell cat Resx/version)
 TARFILE=phonix.$(VERSION).tar
 

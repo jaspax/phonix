@@ -2,7 +2,7 @@ Source: phonix
 Section: science
 Priority: extra
 Maintainer: Jesse Bangs <jaspax@gmail.com>
-Build-Depends: debhelper (>= 7.0.50~), mono-devel (>= 2.10.0), default-jre, nunit-console (>= 2.6), texinfo
+Build-Depends: debhelper (>= 7.0.50~), mono-devel (>= 2.10.0), default-jre, nunit-console (= 2.6), texinfo
 Standards-Version: 3.9.5
 Homepage: http://phonix.googlecode.com
 #Vcs-Git: git://git.debian.org/collab-maint/phonix.git
