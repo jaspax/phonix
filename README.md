@@ -42,9 +42,9 @@ Phonix development is done using Mono in a Linux environment.
 
 # Installation
 
-[Installing Phonix on Linux](linux-installation)
+[Installing Phonix on Linux](./wikis/linux-installation)
 
-[Installing Phonix on Windows](windows-installation)
+[Installing Phonix on Windows](./wikis/windows-installation)
 
-[Installing Phonix on Mac](mac-installation)
+[Installing Phonix on Mac](./wikis/mac-installation)
 
