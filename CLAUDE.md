@@ -29,13 +29,12 @@ is under way; see `MODERNIZATION.md` for status.
 | Path | Contents |
 |---|---|
 | `Core/` | The interpreter: domain model (features, symbols, segments, rules, words), rule engine, and the CLI `Shell`. ~40 source files, one class each. |
-| `Parser/` | ANTLR3 grammar (`Phonix.g`) plus hand-written partial-class extensions (`PhonixParserExt.cs`), model-construction helpers (`Util.cs`), and `SemanticContext.cs`. The generated `PhonixLexer.cs` / `PhonixParser.cs` are **committed**; regenerate them with `Parser/generate.sh` after editing the grammar. |
+| `Parser/` | The ANTLR4 grammar (`Phonix.g4`, syntax only, no actions); `PhonologyBuilder.cs`, the parse listener that builds the model; `PhonixErrorStrategy.cs` and `StrictPredictionSimulator.cs`, which reproduce the old ANTLR3 parser's error messages and recovery; partial-class extensions of the generated lexer and parser (`PhonixParserExt.cs`: `FileParser`, `Parse`, import resolution); model-construction helpers (`Util.cs`, `SemanticContext.cs`). The lexer/parser C# is generated into `obj/` at build time and not committed. |
 | `Resx/` | Embedded resources compiled into the executable: the standard library (`std.features`, `std.symbols`, `std.symbols.ipa`, …) that `.phonix` files pull in via `import`, plus the `version` string. |
 | `Test/` | NUnit 4 unit tests, mirroring `Core/` file-for-file. |
 | `TestE2E/` | End-to-end tests that run the locally built `phonix` executable as a child process against fixture inputs (e.g. `examples/romanian.*`). |
 | `examples/` | Sample programs with paired `.input` / `.output` fixtures used by the E2E tests. |
 | `doc/` | The reference manual (`phonix.texinfo`) plus DocBook / man-page artifacts. |
-| `lib/` | Vendored ANTLR 3.1.3 tool jar and matching `Antlr3.Runtime.dll` (NuGet only has the incompatible 3.5.x). Both go away with the parser migration. |
 | `.github/workflows/` | CI: build, unit and E2E tests, publish, and E2E against the published binary, on Linux/Windows/macOS. |
 | `wiki/` | Git submodule for the project wiki (currently empty/uninitialized; being moved to the GitHub project wiki). |
 
@@ -44,11 +43,16 @@ is under way; see `MODERNIZATION.md` for status.
 The data flow for a run is:
 
 1. **Parse** (`Parser/`). `PhonixParser.FileParser(file)` builds a parser; `Parse(phono)`
-   walks the grammar. The grammar is **action-heavy**: semantic actions embedded in
-   `Phonix.g` build the `Phonology` model *directly during the parse* (there are no AST
-   rewrite rules). `import` statements recurse into `ParseImport`, which resolves `std.*`
-   from embedded resources and other paths as files. `Util.cs` contains the factory logic
-   the actions call.
+   parses the file with the ANTLR4 parser generated from `Phonix.g4`. The grammar has no
+   actions: `PhonologyBuilder`, a *parse listener*, builds the `Phonology` model as each
+   rule completes (declarations must be added in order, since later ones refer to earlier
+   ones). Each `Exit…` method computes a node's value from its children's values; `Util.cs`
+   holds the factories it calls. `import` statements recurse into `ParseImport`, which
+   resolves a path relative to the working directory, then the importing file, then as an
+   embedded `std.*` resource. Errors are printed as they're found, as
+   `<file> line <n>: <message>`; `PhonixErrorStrategy` reproduces the ANTLR3 parser's
+   reporting and recovery (no token insertion/deletion; skip to a token that can follow a
+   rule in progress), so messages for broken files are unchanged from before the migration.
 
 2. **Model** (`Core/`). A `Phonology` is a container of three sets:
    - `FeatureSet` — the declared features. A `Feature` is `Unary`, `Binary`, `Scalar`, or
@@ -95,25 +99,25 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
   (`--filter TestCategory!=ErrorRecovery`).
 - A test that records a known bug or a manual error says so in a comment, citing the GitHub
   issue. When fixing the bug, update the test's expectation.
-- **Parser regeneration** (`Parser/generate.sh`, needs Java) is only needed after editing
-  `Phonix.g`. ANTLR 3.1.3 always prints a spurious `indirectDelegates ... NullPointerException`
-  internal error on modern JVMs; the script ignores it and checks the outputs instead.
-- **Parser trace mode** (old `make debug`): `Parser/generate.sh -debug`, then
-  `dotnet build -p:PhonixDebug=true`. Regenerate normally afterwards — don't commit the
-  debug parser.
+- **Building needs Java 11+** (`JAVA_HOME` or `java` on `PATH`): the `Antlr4BuildTasks`
+  package runs the ANTLR4 tool on `Parser/Phonix.g4` during `dotnet build` and generates the
+  lexer, parser and listener into `obj/`. The tool jar is downloaded on first build.
 - **Release binaries** are self-contained, trimmed single files:
   `dotnet publish Core -c Release -r <rid>` or `make publish [RID=...]` → `dist/<rid>/`.
   Supported RIDs: `linux-x64`, `win-x64`, `osx-arm64`. Trimming is on, so if you add
   reflection-heavy code, check `make testpublish` (E2E against the published binary).
-- The `Makefile` holds only convenience wrappers (`build`, `test`, `publish`, `parser`) and
+- The `Makefile` holds only convenience wrappers (`build`, `test`, `publish`) and
   the texinfo `doc` targets.
 
 ## Conventions
 
 - One public class per file; the filename matches the class. Tests mirror this layout.
 - `namespace Phonix` (core) / `Phonix.Parse` (parser) / `Phonix.TestE2E`.
-- The grammar builds the model inline via semantic actions — when changing language syntax,
-  the action code in `Phonix.g` and the factories in `Parser/Util.cs` usually change together.
+- Keep `Phonix.g4` free of actions. When changing language syntax, the grammar,
+  `PhonologyBuilder` and the factories in `Parser/Util.cs` usually change together. The
+  grammar's rule structure also determines error recovery (which tokens are skipped after a
+  syntax error), so splitting or merging rules can change error messages; the E2E tests
+  will tell you.
 - Embedded resources in `Resx/` are the standard library. Every file there is embedded
   automatically under its bare file name (e.g. `std.features`), which is the name `import`
   and `GetManifestResourceStream` look up.

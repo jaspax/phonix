@@ -1,64 +1,71 @@
-using Antlr.Runtime;
+using Antlr4.Runtime;
 using System;
-using System.Collections.Generic;
-using System.Text;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 
 namespace Phonix.Parse
 {
-#if debug
-    using Antlr.Runtime.Debug;
-    public partial class PhonixParser : DebugParser
-#else
-    public partial class PhonixParser : Parser
-#endif
+    // The public face of the parser generated from Phonix.g4: open a file with
+    // FileParser(), then Parse() it into a Phonology. Parse errors are printed
+    // to stderr as they're found, and then Parse() throws a ParseException.
+    public partial class PhonixParser
     {
-        private Phonology _phono;
         private string _currentFile;
-        private bool _parseError;
-        private readonly Dictionary<string, IEnumerable<FeatureValue>> _featureValueGroups = 
-            new Dictionary<string, IEnumerable<FeatureValue>>();
 
         public event Action<string> ParseBegin;
         public event Action<string> ParseEnd;
 
         public void Parse(Phonology phono)
         {
-            if (ParseBegin == null)
-            {
-                ParseBegin += (s) => {};
-            }
-            if (ParseEnd == null)
-            {
-                ParseEnd += (s) => {};
-            }
-
             try
             {
-                ParseBegin(_currentFile);
+                ParseBegin?.Invoke(_currentFile);
 
-                _phono = phono;
+                // read the whole file first, so that errors from the lexer come
+                // before those from the parser, as they did with ANTLR3
+                ((BufferedTokenStream) TokenStream).Fill();
+
+                var errors = new PhonixErrorStrategy(_currentFile);
+                ErrorHandler = errors;
+                RemoveErrorListeners();
+                AddParseListener(new PhonologyBuilder(this, phono, errors));
+
                 parseRoot();
 
-                if (_parseError)
+                if (errors.HasErrors)
                 {
                     throw new ParseException(_currentFile);
                 }
             }
             finally
             {
-                ParseEnd(_currentFile);
+                ParseEnd?.Invoke(_currentFile);
             }
         }
 
-        private void ParseImport(string importFile)
+        // An exception other than a parse error (e.g. a fatal warning, or a
+        // failed import) escaping PhonologyBuilder ends the parse. ANTLR calls
+        // the listener from each rule's `finally` as the exception unwinds, so
+        // remove it to keep it from acting on the half-finished parse.
+        protected override void TriggerExitRuleEvent()
+        {
+            try
+            {
+                base.TriggerExitRuleEvent();
+            }
+            catch
+            {
+                RemoveParseListeners();
+                throw;
+            }
+        }
+
+        internal void ParseImport(string importFile, Phonology phono)
         {
             var importParser = FileParser(_currentFile, importFile);
-            importParser.ParseBegin += (s) => this.ParseBegin(s);
-            importParser.ParseEnd += (s) => this.ParseEnd(s);
-            importParser.Parse(_phono);
+            importParser.ParseBegin += (s) => this.ParseBegin?.Invoke(s);
+            importParser.ParseEnd += (s) => this.ParseEnd?.Invoke(s);
+            importParser.Parse(phono);
         }
 
         // this is the public method for parsing a root file
@@ -67,7 +74,9 @@ namespace Phonix.Parse
             return FileParser(null, file);
         }
 
-        // this overload is used internally for parsing imports
+        // Imports are resolved relative to the working directory, then to the
+        // directory of the importing file, and finally as an embedded resource
+        // (the std.* files).
         private static PhonixParser FileParser(string currentFile, string importedFile)
         {
             if (importedFile == null)
@@ -112,46 +121,19 @@ namespace Phonix.Parse
             }
         }
 
-        public static PhonixParser StringParser(string str)
+        private static PhonixParser GetParserForStream(string filename, TextReader reader)
         {
-            StringReader reader = new StringReader(str);
-            return GetParserForStream("<string>", reader);
-        }
+            string text;
+            using (reader)
+            {
+                text = reader.ReadToEnd();
+            }
 
-        private static PhonixParser GetParserForStream(string filename, TextReader stream)
-        {
-            var lexStream = new ANTLRReaderStream(stream);
-            var lexer = new PhonixLexer(lexStream);
-            var tokenStream = new CommonTokenStream();
-            tokenStream.TokenSource = lexer;
-
-#if debug
-            var tracer = new PhonixDebugTracer(tokenStream);
-            var parser = new PhonixParser(tokenStream, tracer);
-#else
-            var parser = new PhonixParser(tokenStream);
-#endif
-
+            var lexer = new PhonixLexer(CharStreams.fromString(text));
+            var parser = new PhonixParser(new CommonTokenStream(lexer));
+            parser.Interpreter = new StrictPredictionSimulator(parser, _ATN, decisionToDFA, sharedContextCache);
             parser._currentFile = filename;
             return parser;
-        }
-
-        private FeatureMatrix GetSingleSymbol(List<Symbol> symbols)
-        {
-            if (symbols.Count != 1)
-            {
-                string symbolStr = String.Join("", symbols.ConvertAll(s => s.ToString()).ToArray());
-                throw new InvalidMultipleSymbolException(symbolStr);
-            }
-            return symbols[0].FeatureMatrix;
-        }
-
-        private class PhonixDebugTracer : Antlr.Runtime.Debug.Tracer
-        {
-            public PhonixDebugTracer(ITokenStream stream)
-                : base(stream)
-            {
-            }
         }
     }
 }

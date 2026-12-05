@@ -20,7 +20,7 @@ else
 RID ?= linux-x64
 endif
 
-.PHONY: build test unittest teste2e publish testpublish parser doc clean
+.PHONY: build test unittest teste2e publish testpublish doc clean
 
 build:
 	$(DOTNET) build -c $(CONFIG)
@@ -41,10 +41,6 @@ publish:
 # run the E2E suite against the published binary
 testpublish: publish
 	PHONIX_EXE=$(CURDIR)/dist/$(RID)/phonix $(DOTNET) test TestE2E/Phonix.TestE2E.csproj -c $(CONFIG)
-
-# Regenerate the committed ANTLR3 parser after editing Parser/Phonix.g (needs Java).
-parser:
-	Parser/generate.sh
 
 doc: $(DOC_FILES)
 
