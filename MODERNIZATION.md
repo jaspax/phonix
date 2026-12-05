@@ -111,7 +111,7 @@ where it's **mostly invisible to code-quality/analysis/refactoring tools**, and 
 analyzable C#. **On the table, not required** — can be adopted incrementally, or deferred,
 regardless of which framework we land on.
 
-- [~] **3.1 Decide the framework (Axis A).** Options:
+- [~] **3.1 Decide the framework (Axis A).** (ANTLR4 port: see 3.3.) Options:
   - **ANTLR4** (the stated baseline). Maintained C# runtime (`Antlr4.Runtime.Standard` NuGet)
     with MSBuild codegen (`Antlr4BuildTasks`, which can fetch the Java tool at build time).
     Grammar stays declarative; can carry embedded actions near-as-is for a lower-risk first
@@ -129,11 +129,29 @@ regardless of which framework we land on.
   vs. **AST + visitor** (addresses the tooling/edit pain). Recommended as a deliberate, possibly
   incremental improvement — but scope it as optional so it can't block the Axis-A move. If
   chosen, the AST node types become the stable contract between parser and model construction.
-- [ ] **3.3 Port the grammar** to the chosen framework, preserving the model-construction logic
+- [x] **3.3 Port the grammar** to the chosen framework, preserving the model-construction logic
   in `Parser/Util.cs` (it should survive largely intact regardless of choice — and becomes the
   body of the visitor if Axis B is taken).
-- [ ] **3.4 Preserve error reporting + `import` resolution** (`std.*` from embedded resources,
+  > **Done on branch `parser-antlr4` (draft PR, competing with a Pidgin port).** Choices:
+  > - *Axis A:* **ANTLR4** (`Antlr4.Runtime.Standard` 4.13.1). The parser is **generated at
+  >   build time** by `Antlr4BuildTasks` from `Parser/Phonix.g4`; nothing generated is
+  >   committed, so the grammar is the single source and can't drift from the code. Cost:
+  >   building needs Java 11+ (CI installs it with `actions/setup-java`).
+  > - *Axis B:* **action-free grammar + listener.** `Phonix.g4` has no actions. The model is
+  >   built by `PhonologyBuilder`, a *parse* listener (not a visitor over the finished tree),
+  >   because declarations must be added in order and errors must interleave with syntax
+  >   errors exactly as before. `Util.cs` and `SemanticContext.cs` are unchanged.
+  > - *Error compatibility:* `PhonixErrorStrategy` reproduces ANTLR3's reporting and recovery
+  >   (every error printed, no single-token insertion/deletion, resync to the union of the
+  >   follow sets in progress); `StrictPredictionSimulator` turns off an ANTLR4 prediction
+  >   heuristic that reports errors later than ANTLR3 did; `PhonologyBuilder` reproduces how
+  >   the old inline actions aborted a rule when a list element failed. All E2E tests pass
+  >   unchanged except `CommentAtEndOfFileWithoutNewline` (ErrorRecovery), which is now a clean
+  >   success. Differential fuzzing against the ANTLR3 binary was used to find divergences
+  >   beyond the test suite.
+- [x] **3.4 Preserve error reporting + `import` resolution** (`std.*` from embedded resources,
   recursive file imports) and the parse-begin/parse-end logging hooks in `PhonixParserExt.cs`.
+  > **Done** with 3.3. The ANTLR3 parser-trace mode (`PhonixDebug`) was dropped.
 
 ## 4. Documentation tooling: off texinfo  *(needs a decision)*
 

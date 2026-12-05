@@ -3,9 +3,8 @@
   <!--
     The phonix interpreter: the domain model and rule engine (Core/), the CLI
     entry point (Core/Shell.cs), and the parser (Parser/), which are mutually
-    dependent and so built as one assembly. The ANTLR3-generated lexer/parser
-    (Parser/PhonixLexer.cs, Parser/PhonixParser.cs) are committed; regenerate
-    them with Parser/generate.sh after editing Parser/Phonix.g.
+    dependent and so built as one assembly. The ANTLR4 lexer and parser are
+    generated from Parser/Phonix.g4 at build time (see below).
   -->
 
   <PropertyGroup>
@@ -37,14 +36,6 @@
     <DebugType>embedded</DebugType>
   </PropertyGroup>
 
-  <!-- `dotnet build -p:PhonixDebug=true` enables the parser-tracing code paths
-       (requires a parser generated with `Parser/generate.sh -debug`). -->
-  <PropertyGroup Condition="'$(PhonixDebug)' == 'true'">
-    <DefineConstants>$(DefineConstants);debug</DefineConstants>
-    <!-- the ANTLR debug parser rethrows with `throw re;` -->
-    <NoWarn>$(NoWarn);CA2200</NoWarn>
-  </PropertyGroup>
-
   <ItemGroup>
     <Compile Include="*.cs" />
     <Compile Include="../Parser/*.cs" />
@@ -60,13 +51,20 @@
     <InternalsVisibleTo Include="phonix.test" />
   </ItemGroup>
 
+  <!--
+    The parser is generated from Parser/Phonix.g4 by the ANTLR4 tool at build
+    time, into obj/; nothing generated is committed. Antlr4BuildTasks runs the
+    tool, which needs Java 11+ (found via JAVA_HOME or PATH) and downloads the
+    tool jar matching the runtime version on first use.
+  -->
   <ItemGroup>
-    <!-- The ANTLR 3.1 runtime matching the 3.1.3-generated parser. NuGet only
-         carries 3.5.x, which is not API-compatible, so it stays vendored until
-         the parser migration (MODERNIZATION.md §3) removes it. -->
-    <Reference Include="Antlr3.Runtime">
-      <HintPath>../lib/Antlr3.Runtime.dll</HintPath>
-    </Reference>
+    <PackageReference Include="Antlr4.Runtime.Standard" Version="4.13.1" />
+    <PackageReference Include="Antlr4BuildTasks" Version="13.0.0" PrivateAssets="all" IncludeAssets="build" />
+    <Antlr4 Include="../Parser/Phonix.g4">
+      <Package>Phonix.Parse</Package>
+      <Listener>true</Listener>
+      <Visitor>false</Visitor>
+    </Antlr4>
   </ItemGroup>
 
 </Project>

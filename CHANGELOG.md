@@ -7,6 +7,8 @@
   macOS arm64, with no runtime to install; the Debian package is discontinued
 - On a crash, phonix prints the error and writes `PhonixCrashReport.txt` instead of
   prompting to open a (long-dead) bug-report page
+- The parser was rebuilt on ANTLR4. A comment on the last line of a file no longer
+  needs a trailing newline
 
 ## 0.8.2 (29 Dec 2015)
 

@@ -42,10 +42,11 @@ namespace Phonix.TestE2E
         [Category("ErrorRecovery")]
         public void CommentAtEndOfFileWithoutNewline()
         {
-            // COMMENT requires a trailing newline: the lexer reports an error in
-            // ANTLR's raw format, but the rule is still parsed and the run succeeds
+            // A comment may end the file without a newline. (The ANTLR3 lexer
+            // required one, and reported "line 3:24 mismatched character '<EOF>'
+            // expecting set", though the run still succeeded.)
             PhonixRun.Program(PhonixRun.StdImports + "rule r a => b # trailing", "a\n")
-                .Expect(0, "b\n", "line 3:24 mismatched character '<EOF>' expecting set \n");
+                .ExpectOutput("b\n");
         }
 
         [Test]
