@@ -1,0 +1,13 @@
+[book]
+title = "Phonix Phonological Transformation Language"
+authors = ["Jesse Bangs"]
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/jaspax/phonix"
+edit-url-template = "https://github.com/jaspax/phonix/edit/master/doc/src/{path}"

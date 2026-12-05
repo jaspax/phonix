@@ -5,7 +5,8 @@
 * The [.NET 10 SDK](https://dotnet.microsoft.com/download)
 * Optional: `make`, for the convenience targets below
 * Optional: a Java runtime, only to regenerate the parser after editing `Parser/Phonix.g`
-* Optional: `texinfo` (`makeinfo`, `texi2pdf`), only to build the manual
+* Optional: [mdBook](https://rust-lang.github.io/mdBook/) (a single binary from its
+  [releases page](https://github.com/rust-lang/mdBook/releases)), only to build the manual
 
 Development works on Linux, macOS and Windows.
 
@@ -30,7 +31,10 @@ The `Makefile` wraps the common cases:
 `make parser` - regenerate `Parser/PhonixLexer.cs` and `Parser/PhonixParser.cs` from the
 grammar (these are committed, so this is only needed after editing `Phonix.g`)
 
-`make doc` - build the manual from `doc/phonix.texinfo`
+`make doc` - build the manual (Markdown in `doc/src/`, one file per chapter, ordered by
+`doc/src/SUMMARY.md`) into a website in `doc/book/`; `make docserve` serves it locally and
+rebuilds on every change. The standard library listings, the Romanian example and the
+license are pulled in with `{{#include}}` from the real files, so they can't go stale
 
 CI (`.github/workflows/ci.yml`) runs the build, both test suites, and a publish plus
 end-to-end run of the published binary on Linux, Windows and macOS for every push to

@@ -34,7 +34,7 @@ The single highest-leverage change; everything else builds on it.
   parser, the parser builds `Core` types), so they're one exe project, `Core/Phonix.csproj`
   (assembly `phonix`), rather than separate Core/Cli projects. Tests use `InternalsVisibleTo`.
   A Core/Cli split is still possible later if it buys anything. `Phonix.slnx` ties it
-  together; `Makefile` is now thin wrappers plus the texinfo doc targets.
+  together; `Makefile` is now thin wrappers (including `make doc`, see §4).
   **ANTLR3:** NuGet only has the 3.5.x runtime, which is *not* API-compatible with
   3.1.3-generated code, and regenerating with the 3.5 tool would change the parser right
   before the §7 baseline. So the 3.1 `Antlr3.Runtime.dll` stays vendored, and the generated
@@ -162,21 +162,35 @@ regardless of which framework we land on.
   recursive file imports) and the parse-begin/parse-end logging hooks in `PhonixParserExt.cs`.
   > **Done** with 3.3. The ANTLR3 parser-trace mode (`PhonixDebug`) was dropped.
 
-## 4. Documentation tooling: off texinfo  *(needs a decision)*
+## 4. Documentation tooling: off texinfo  *(decided: Markdown + mdBook)*
 
 The manual (`doc/phonix.texinfo`, ~1950 lines / 47 sections) must keep producing multiple
 readable formats; texinfo is just unpleasant to author now. Note `doc/` already contains
 `docbook.xml` and `manpage.xml`, hinting a DocBook pipeline was once considered.
 
-- [~] **4.1 Pick a replacement.** Author everything in Markdown/AsciiDoc from one source.
+- [x] **4.1 Pick a replacement.** Author everything in Markdown/AsciiDoc from one source.
   Primary recommendation: **Asciidoctor** — purpose-built for technical manuals, pleasant to
   write, single source → HTML + PDF (`asciidoctor-pdf`) + **man page** + DocBook + EPUB (man
   output is something texinfo can't even do, and fits a CLI tool). Alternatives: **Pandoc**
   (pure Markdown → anything, maximum simplicity, least structure) or **Sphinx/MyST** (Python;
   heavier, strong cross-referencing — likely overkill here).
-- [ ] **4.2 Convert `phonix.texinfo`** (its "Installation"/running section still describes
+  > **Decided: Markdown, built with mdBook** (Jesse strongly prefers Markdown to AsciiDoc).
+  mdBook is a single binary with no runtime: multi-page site with sidebar nav, search, and a
+  single-page print view. Pandoc stays available for formats mdBook can't produce (PDF, man).
+- [~] **4.2 Convert `phonix.texinfo`** (its "Installation"/running section still describes
   Mono and the `.deb`; rewrite it for the single-binary download while converting) to the chosen format (Pandoc can do the first-pass
   texinfo→target conversion to bootstrap). Verify PDF + HTML output and wire into the build.
+  > **Converted verbatim:** texinfo → DocBook (`texi2any`) → GFM (Pandoc), split into one
+  file per chapter under `doc/src/`. A word-level diff against `texi2any --plaintext` of the
+  original shows no content changes (only section numbers and the generated TOC differ). The
+  stdlib listings, Romanian example and license are `{{#include}}`d from the real files.
+  `make doc` builds the site; CI builds it and uploads it as the `phonix-manual` artifact.
+  `phonix.texinfo`, the stale generated `docbook.xml` and the unfinished Debian `manpage.xml`
+  template are removed; the `.info` output is dropped.
+  **Still to do:** the content fixes (Mono/`.deb` running section, plus #8); **PDF** output
+  (Pandoc needs a PDF engine, e.g. Typst or LaTeX; meanwhile the site's print page prints
+  to PDF); a real **man page** for the CLI (never existed); publishing the site to GitHub
+  Pages.
 - [ ] **4.3 Clarify doc scope vs. the wiki (see §5).** Narrative/how-to/install docs belong in
   the GitHub wiki; the formal *language reference* is the artifact that still needs
   offline/PDF formats. Scope the manual down to the reference once the wiki absorbs the rest.
@@ -193,11 +207,11 @@ and is currently empty locally.
 
 ## 6. CI / GitHub integration
 
-- [~] **6.1 GitHub Actions** for `dotnet build` + `dotnet test` on push/PR (matrix across OSes
+- [x] **6.1 GitHub Actions** for `dotnet build` + `dotnet test` on push/PR (matrix across OSes
   to prove cross-platform). Add doc build + `dotnet publish` artifact jobs.
-  > **Done except the doc-build job**, which waits on §4. `.github/workflows/ci.yml` runs on
-  Ubuntu, Windows and macOS: build, unit tests, E2E tests, then publish plus E2E against the
-  published binary, and uploads the binary as an artifact.
+  > **Done.** `.github/workflows/ci.yml` runs on Ubuntu, Windows and macOS: build, unit tests,
+  E2E tests, then publish plus E2E against the published binary, and uploads the binary as an
+  artifact. A `docs` job builds the manual with mdBook and uploads it as `phonix-manual`.
 - [ ] **6.2 Release automation** — tag → build self-contained binaries + manual (PDF/HTML) →
   attach to a GitHub Release. `CONTRIBUTING.md` currently describes an interim manual process
   (tag, then attach the CI artifacts). Asset names are already fixed by the README:
@@ -316,6 +330,6 @@ hardens it into a **behavioral-equivalence gate** *before* the parser is touched
 - **Parse-time model — Axis B (§3.2), decided separately:** keep inline actions (minimal) vs.
   **AST + visitor** (surfaces parser logic as analyzable C#, the fix for the actual pain point).
   On the table but not required; can be incremental.
-- **Doc tooling (§4.1):** **Asciidoctor** (recommended) vs. Pandoc vs. Sphinx.
+- ~~**Doc tooling (§4.1)**~~ — Markdown + mdBook; see §4.
 - ~~**Target framework (§1.1)**~~ — went with **.NET 10 LTS** (8 is out of support as of Nov 2026).
 - ~~**Packaging (§1.4)**~~ — decided; see §1.4.
