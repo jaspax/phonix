@@ -97,8 +97,9 @@ Diacritics differ from basic symbols in several ways:
 
 3.  When representing the output of your rules with symbols, Phonix will first look for a
     base symbol that matches the output feature matrix. It then adds diacritics as
-    necessary. Phonix will try to use as few diacritics as possible to represent your
-    output.
+    necessary. Phonix uses as few diacritics as possible to represent your output; if
+    several spellings use equally few, it chooses the base symbol, and then the
+    diacritics, declared first.
 
 For many examples of diacritic definitions, see
 [`std.symbols.diacritics`](imports.md#stdsymbolsdiacritics).
