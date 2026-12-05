@@ -9,40 +9,33 @@ namespace Phonix
         private Dictionary<string, Feature> _dict = new Dictionary<string, Feature>();
 
         public event Action<Feature> FeatureDefined;
-        public event Action<Feature, Feature> FeatureRedefined;
 
         public FeatureSet()
         {
             // add null event handlers
             FeatureDefined += (f) => {};
-            FeatureRedefined += (f1, f2) => {};
         }
 
-        private void AddImpl(string name, Feature f)
-        {
-            if (_dict.ContainsKey(name))
-            {
-                var dup = _dict[name];
-                if (dup.GetType() != f.GetType())
-                {
-                    FeatureRedefined(dup, f);
-                    _dict[f.Name] = f;
-                }
-            }
-            else
-            {
-                _dict.Add(name, f);
-            }
-        }
-
+        // Declaring a feature again with the same type does nothing: the
+        // first declaration is kept. Declaring it with a different type is an
+        // error, since symbols and rules declared in between would keep the
+        // old feature, which could no longer be named.
         public void Add(Feature f)
         {
             if (f == null)
             {
                 throw new ArgumentNullException("f");
             }
+            if (_dict.TryGetValue(f.Name, out var dup))
+            {
+                if (dup.GetType() != f.GetType())
+                {
+                    throw new FeatureRedeclaredException(dup, f);
+                }
+                return;
+            }
+            _dict.Add(f.Name, f);
             FeatureDefined(f);
-            AddImpl(f.Name, f);
         }
 
         public bool Has<T>(string name) where T: Feature
@@ -70,14 +63,7 @@ namespace Phonix
 
         public IEnumerator<Feature> GetEnumerator()
         {
-            foreach (var pair in _dict)
-            {
-                if (pair.Key.Equals(pair.Value.Name))
-                {
-                    yield return pair.Value;
-                }
-            }
-            yield break;
+            return _dict.Values.GetEnumerator();
         }
 
         IEnumerator IEnumerable.GetEnumerator()

@@ -53,6 +53,11 @@ When this option is given, certain conditions that normally produce a warning wi
 Phonix to immediately exit. Phonix prints the warning that caused it to exit and exits
 with status 4. Combined with `-q`, that warning is the only message printed.
 
+`--dump-json`  
+Prints the phonology that Phonix compiled from the *phonix-file* and its imports as JSON,
+for tools that work with Phonix files, then exits without reading a lexicon. It's written
+to the `-o` file if one is given. See [Machine-Readable Output](json.md).
+
 `-h`; `--help`  
 Prints a summary of the command-line options.
 

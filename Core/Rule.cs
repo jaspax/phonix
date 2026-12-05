@@ -48,7 +48,8 @@ namespace Phonix
             get { return _applicationRate; }
             set 
             { 
-                if (value < 0 || value > 1)
+                // written so as to reject NaN
+                if (!(value >= 0 && value <= 1))
                 {
                     throw new ArgumentException("ApplicationRate must be between zero and one");
                 }

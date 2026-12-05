@@ -16,6 +16,15 @@ namespace Phonix
             {}
     }
 
+    public class FeatureRedeclaredException : PhonixException
+    {
+        public FeatureRedeclaredException(Feature old, Feature newer)
+            : base(String.Format("Feature '{0}' is already a {1} and can't be redeclared as a {2}",
+                old.Name, old.TypeName.ToLowerInvariant(), newer.TypeName.ToLowerInvariant()))
+        {
+        }
+    }
+
     public class FeatureValueGroupNotFoundException : PhonixException
     {
         public FeatureValueGroupNotFoundException(string featureGroup)

@@ -13,6 +13,10 @@ namespace Phonix.Parse
         private string _currentFile;
         private ErrorReporter _errors;
 
+        // When set, a description of every declaration is recorded here, for
+        // --dump-json. It's passed on to the parsers of imported files.
+        internal PhonologyListing Listing { get; set; }
+
         public event Action<string> ParseBegin;
         public event Action<string> ParseEnd;
 
@@ -26,7 +30,16 @@ namespace Phonix.Parse
                 // come before those from the parser
                 ((BufferedTokenStream) TokenStream).Fill();
 
-                AddParseListener(new PhonologyBuilder(this, phono, _errors));
+                var builder = new PhonologyBuilder(this, phono, _errors);
+                if (Listing != null)
+                {
+                    // Listeners exit rules in the reverse of the order they
+                    // were added: adding the recorder first means it describes
+                    // each declaration after the builder has added it.
+                    Listing.BeginFile(_currentFile);
+                    AddParseListener(new DeclarationRecorder(_currentFile, builder, Listing, phono));
+                }
+                AddParseListener(builder);
                 parseRoot();
 
                 if (_errors.HasErrors)
@@ -62,6 +75,11 @@ namespace Phonix.Parse
             var importParser = FileParser(_currentFile, importFile);
             importParser.ParseBegin += (s) => this.ParseBegin?.Invoke(s);
             importParser.ParseEnd += (s) => this.ParseEnd?.Invoke(s);
+            if (Listing != null)
+            {
+                Listing.AddImport(_currentFile, importParser._currentFile);
+                importParser.Listing = Listing;
+            }
             importParser.Parse(phono);
         }
 

@@ -149,13 +149,29 @@ namespace Phonix.TestE2E
         }
 
         [Test]
-        public void FeatureRedefinitionWarns()
+        public void FeatureRedeclaredWithAnotherTypeIsAnError()
+        {
+            // the symbol would keep a binary f that no later declaration could name
+            PhonixRun.Program("""
+                feature f
+                symbol a [+f]
+                feature f (type=unary)
+                symbol b [(a) f]
+                """, "a\n").ExpectParseErrors(
+                    "3: Feature 'f' is already a binary feature and can't be redeclared as a unary feature",
+                    "4: Feature 'f' is not a unary or node feature");
+        }
+
+        [Test]
+        public void FeatureRedeclaredWithTheSameTypeKeepsTheFirst()
         {
             PhonixRun.Program("""
                 feature f
-                feature f (type=unary)
-                symbol a [f]
-                """, "a\n").Expect(0, "a\n", "Unary feature f overwrites Binary feature f\n");
+                symbol a [+f]
+                feature f
+                symbol b [-f]
+                rule r [+f] => [-f]
+                """, "a\n").Expect(0, "b\n", "");
         }
 
         [Test]

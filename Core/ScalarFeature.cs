@@ -61,6 +61,12 @@ namespace Phonix
             return scalarVal;
         }
 
+        // the number of one of this feature's values
+        internal static int IntValue(FeatureValue fv)
+        {
+            return ((ScalarFeatureValue) fv).Value;
+        }
+
         private bool GetIntValue(FeatureMatrix fm, out int val)
         {
             var fv = fm[this];
