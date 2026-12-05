@@ -122,8 +122,11 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
   automatically under its bare file name (e.g. `std.features`), which is the name `import`
   and `GetManifestResourceStream` look up.
 - `Resx/version` is the single source of truth for the version string (embedded into the
-  binary, used as the assembly version, and included by the manual). User-facing changes go
-  under "Unreleased" in `CHANGELOG.md`.
+  binary, used as the assembly version, and included by the manual).
+- Don't edit `CHANGELOG.md` in feature or bug-fix PRs: per-PR entries conflict with every
+  other open branch. The changelog is written at release time from the git history since
+  the last release, so describe user-facing changes clearly in commit messages and PR
+  descriptions (and cite the issue, e.g. "Fixes #N").
 
 ## Git
 

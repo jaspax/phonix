@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+<!-- Written at release time from the git history; PRs don't add entries here. -->
+
 - Rebuilt on .NET 10; Mono is no longer needed or supported
 - Releases are now single self-contained executables for Linux x64, Windows x64 and
   macOS arm64, with no runtime to install; the Debian package is discontinued
