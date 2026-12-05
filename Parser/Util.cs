@@ -221,8 +221,10 @@ namespace Phonix.Parse
                 }
             }
 
+            // step over the segments the action consumes. An inserting
+            // segment consumes no input, so it takes no step (#25).
             excludedSegs.AddRange(excluded.Left);
-            for (int i = 0; i < action.Count(); i++)
+            foreach (var seg in action.Where(seg => !(seg is InsertingSegment)))
             {
                 excludedSegs.Add(new StepSegment());
             }

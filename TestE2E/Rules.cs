@@ -130,6 +130,39 @@ namespace Phonix.TestE2E
             Std("rule ee * => e / $ _ s[-cont]", "spa\nsa\nasp\n").ExpectOutput("espa\nsa\nasp\n");
         }
 
+        // An inserted segment takes up no input, so the right side of an
+        // excluded context starts right at the insertion point (#25).
+
+        [Test]
+        public void InsertionWithExcludedRightContext()
+        {
+            Std("rule ins * => i / _ a // _ t", "kat\nkap\n").ExpectOutput("kiat\nkiap\n");
+        }
+
+        [Test]
+        public void InsertionWithLongerExcludedRightContext()
+        {
+            Std("rule ins * => i / _ a // _ a t", "kat\nkap\n").ExpectOutput("kat\nkiap\n");
+        }
+
+        [Test]
+        public void InsertionWithExcludedLeftContext()
+        {
+            Std("rule ins * => i / _ a // k _", "kat\nsat\n").ExpectOutput("kat\nsiat\n");
+        }
+
+        [Test]
+        public void InsertionWithExcludedContextOnBothSides()
+        {
+            Std("rule ins * => i / _ a // k _ a t", "kat\nkap\nsat\n").ExpectOutput("kat\nkiap\nsiat\n");
+        }
+
+        [Test]
+        public void DeletionWithExcludedRightContext()
+        {
+            Std("rule del t => * / _ a // _ a p", "tap\ntat\n").ExpectOutput("tap\nat\n");
+        }
+
         [Test]
         public void FinalConsonantDeletion()
         {
