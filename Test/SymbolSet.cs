@@ -325,5 +325,34 @@ namespace Phonix.Test
             }
             Assert.Throws<SpellingException>(() => ss.Spell(Matrix(F1.MinusValue)));
         }
+
+        [Test]
+        public void SpellOverridingChainWithManyUnrelatedDiacritics()
+        {
+            // Each of `1`..`5` sets a value that the next must override. The 40
+            // other diacritics set values the target already has, so they
+            // mustn't multiply the search (they used to: #26 review).
+            var g = new BinaryFeature("chain-g");
+            var h = Enumerable.Range(0, 5).Select(i => new BinaryFeature("chain-h" + i)).ToArray();
+            var u = Enumerable.Range(0, 40).Select(i => new BinaryFeature("chain-u" + i)).ToArray();
+
+            var ss = new SymbolSet();
+            ss.Add(new Symbol("a", new FeatureMatrix(
+                h.Select(f => f.MinusValue).Concat(u.Select(f => f.PlusValue)).Append(g.MinusValue))));
+            foreach (var f in u)
+            {
+                ss.AddDiacritic(new Diacritic(f.Name, Matrix(f.PlusValue)));
+            }
+            ss.AddDiacritic(new Diacritic("1", Matrix(g.PlusValue, h[0].PlusValue)));
+            for (int i = 1; i < 5; i++)
+            {
+                ss.AddDiacritic(new Diacritic((i + 1).ToString(), Matrix(h[i - 1].MinusValue, h[i].PlusValue)));
+            }
+            ss.AddDiacritic(new Diacritic("6", Matrix(h[4].MinusValue)));
+
+            var target = new FeatureMatrix(
+                h.Select(f => f.MinusValue).Concat(u.Select(f => f.PlusValue)).Append(g.PlusValue));
+            ClassicAssert.AreEqual("a123456", ss.Spell(target).Label);
+        }
     }
 }

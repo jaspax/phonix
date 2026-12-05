@@ -124,6 +124,13 @@ namespace Phonix
         // So all that matters about a sequence of diacritics is the set of
         // features it covers, and the sets of features that can be covered
         // with k diacritics are found breadth-first, base symbol aside.
+        //
+        // Only some features matter: those on which a base symbol that could
+        // be spelled differs from the target, and those that a diacritic which
+        // sets a feature that matters sets wrongly (a later diacritic must
+        // cover them). Recording others in the sets would only multiply them
+        // with every diacritic that sets nothing that matters, which a
+        // shortest spelling never uses.
         private Symbol SpellWithDiacritics(FeatureMatrix target)
         {
             var diacritics = Diacritics.Values.Cast<Diacritic>().ToList();
@@ -156,7 +163,29 @@ namespace Phonix
                 return null;
             }
 
-            // reachable[k]: the feature sets first coverable with k diacritics.
+            var relevant = BigInteger.Zero;
+            foreach (var b in candidates)
+            {
+                relevant |= DifferenceMask(b.FeatureMatrix, target);
+            }
+            var useful = new List<int>();
+            grew = true;
+            while (grew)
+            {
+                grew = false;
+                for (int i = 0; i < diacritics.Count; i++)
+                {
+                    if (!useful.Contains(i) && IsSubset(conflicts[i], closure) && !(sets[i] & relevant).IsZero)
+                    {
+                        useful.Add(i);
+                        relevant |= conflicts[i];
+                        grew = true;
+                    }
+                }
+            }
+
+            // reachable[k]: the sets of relevant features first coverable with
+            // k diacritics.
             var reachable = new List<List<BigInteger>> { new List<BigInteger> { BigInteger.Zero } };
             var seen = new HashSet<BigInteger> { BigInteger.Zero };
             Func<FeatureMatrix, int, bool> spellableWith = (matrix, k) =>
@@ -170,11 +199,11 @@ namespace Phonix
                 var layer = new List<BigInteger>();
                 foreach (var covered in reachable.Last())
                 {
-                    for (int i = 0; i < diacritics.Count; i++)
+                    foreach (int i in useful)
                     {
                         if (IsSubset(conflicts[i], covered))
                         {
-                            var next = covered | sets[i];
+                            var next = (covered | sets[i]) & relevant;
                             if (seen.Add(next))
                             {
                                 layer.Add(next);
