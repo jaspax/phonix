@@ -12,7 +12,8 @@ In order to use Phonix, you need two things:
 
 2.  The lexicon for your phonology—the underlying or ancestral forms before any rules or
     sound changes are applied to them—written with the symbols defined in your Phonix
-    file. Phonix can read your lexicon from standard input or from a file.
+    file. Phonix can read your lexicon from standard input or from a file (see
+    [The lexicon](#the-lexicon)).
 
 The Phonix language is described in detail in [The Phonix Language](language/index.md).
 This section describes how to invoke `phonix` to run your phonology files.
@@ -56,6 +57,92 @@ Prints a summary of the command-line options.
 
 `--version`  
 Prints the version of Phonix.
+
+## The lexicon
+
+The lexicon is plain text with **one word per line**. Each word is written with the
+symbols your Phonix file defines, exactly as you would write them in a rule, with no spaces
+or other separators between the symbols. Phonix writes its output in the same format: one
+word per line, in the same order as the input, spelled with the same symbols.
+
+Some details:
+
+- A blank line in the input gives a blank line in the output.
+- A word can't contain a space or any character that isn't part of a symbol. If a line
+  can't be read as a sequence of symbols, Phonix prints an error such as
+  `Couldn’t find symbol to match ' pa'` to the standard error stream and leaves that
+  word out of the output, so the output then has one line fewer than the input.
+- Both Unix (`\n`) and Windows (`\r\n`) line endings are accepted.
+
+The examples below use this Phonix file, `voicing.phonix`, which voices obstruents
+between vowels:
+
+```text
+import std.features
+import std.symbols
+
+rule intervocalic-voicing
+    [+cons -son] => [+vc] / [-cons] _ [-cons]
+```
+
+### Using lexicon files
+
+Given a lexicon file `words.txt`:
+
+```text
+apa
+asa
+pata
+koto
+```
+
+this command reads the words from `words.txt` and writes the results to `surface.txt`:
+
+```text
+phonix voicing.phonix -i words.txt -o surface.txt
+```
+
+`surface.txt` then contains:
+
+```text
+aba
+aza
+pada
+kodo
+```
+
+Without `-o`, the results are written to the screen (standard output) instead, so you can
+also redirect them or pipe them into another program:
+
+```text
+phonix voicing.phonix -i words.txt > surface.txt
+phonix voicing.phonix -i words.txt | sort
+```
+
+Without `-i`, Phonix reads the lexicon from standard input, so it can be the end of a
+pipeline too:
+
+```text
+cat words.txt | phonix voicing.phonix
+```
+
+### Interactive use
+
+If you run Phonix without `-i` and without redirecting its input, it reads words as you
+type them. Type a word and press Enter, and Phonix prints the result straight away. This is
+a quick way to try out your rules:
+
+```text
+$ phonix voicing.phonix
+apa
+aba
+koto
+kodo
+```
+
+Here `apa` and `koto` are what you typed, and `aba` and `kodo` are Phonix’s answers.
+Error messages, such as a word that can’t be read, appear on the screen as well. To
+finish, press Ctrl-D on Linux and macOS, or Ctrl-Z and then Enter on Windows.
 
 ## Installing Phonix
 

@@ -34,7 +34,8 @@ Having this symbol declaration does three things:
 3.  Causes the feature matrix `[+cons -son +cont +str -vc +ant -dist]` to be translated to
     `s` in Phonix output.
 
-Every character you use in your lexicon file must be defined as a symbol. If a word
+Every character you use in your [lexicon file](../usage.md#the-lexicon) must be defined
+as a symbol. If a word
 contains a character that isn’t, Phonix prints an error message naming the characters it
 couldn’t match, skips that word, and goes on to the next one. If your rules result in an
 output feature matrix for which there is no symbol, Phonix prints a warning and writes the

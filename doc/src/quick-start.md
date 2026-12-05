@@ -42,7 +42,8 @@ rules.
 
 Save your phonology in a file called `my.phonix`. Let’s assume that you already have a
 file `lexicon.txt` with a list of underlying forms for your transformations, with one word
-on each line. Conveniently, this is exactly the format that Phonix uses. You can then
+on each line. Conveniently, this is exactly the format that Phonix uses (see
+[The lexicon](usage.md#the-lexicon)). You can then
 apply your rules to your lexicon by typing the following on the command line:
 
 `phonix my.phonix -i lexicon.txt`
