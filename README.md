@@ -40,6 +40,9 @@ Phonix is a single self-contained executable for Linux, Windows and macOS: there
 runtime or anything else to install. Run `phonix -h` for a summary of the command-line
 options.
 
+The full manual, including the Phonix language reference, is on the
+[project wiki](https://github.com/jaspax/phonix/wiki).
+
 # Installation
 
 Download the file for your platform from the

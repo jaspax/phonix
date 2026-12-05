@@ -1,3 +1,0 @@
-[submodule "wiki"]
-	path = wiki
-	url = git@gitlab.com:jaspax/phonix.wiki.git

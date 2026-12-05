@@ -36,7 +36,6 @@ is under way; see `MODERNIZATION.md` for status.
 | `examples/` | Sample programs with paired `.input` / `.output` fixtures used by the E2E tests. |
 | `doc/` | The reference manual: Markdown chapters in `doc/src/` (ordered by `SUMMARY.md`), built into a website with mdBook (`book.toml`, `make doc`). |
 | `.github/workflows/` | CI: build, unit and E2E tests, publish, and E2E against the published binary, on Linux/Windows/macOS. |
-| `wiki/` | Git submodule for the project wiki (currently empty/uninitialized; being moved to the GitHub project wiki). |
 
 ## Architecture
 
@@ -137,4 +136,3 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
 
 - The default branch (on GitHub and locally) is `master`; there is no `main`. Do work on a
   feature branch and open PRs against `master`.
-- The `wiki/` submodule points at an external wiki repo — don't expect it populated locally.
