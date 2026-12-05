@@ -270,7 +270,7 @@ namespace Phonix
             {
                 var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("version");
                 var version = new StreamReader(stream).ReadToEnd();
-                return version.Substring(0, version.Length - 1);
+                return version.TrimEnd();
             }
         }
     }

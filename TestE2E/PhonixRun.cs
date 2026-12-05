@@ -30,7 +30,7 @@ namespace Phonix.TestE2E
 
         internal PhonixRun()
         {
-            Dir = Path.Combine(Path.GetTempPath(), "phonix-e2e-" + Guid.NewGuid().ToString("N"));
+            Dir = Path.Combine(RealPath(Path.GetTempPath()), "phonix-e2e-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Dir);
         }
 
@@ -112,6 +112,30 @@ namespace Phonix.TestE2E
             return Normalize(File.ReadAllText(Path.Combine(Dir, relativePath)));
         }
 
+        // Resolve symlinks in every component of an absolute directory path,
+        // e.g. macOS's /var -> /private/var, so that paths we compute match the
+        // ones phonix reports (it resolves them via the working directory).
+        private static string RealPath(string path)
+        {
+            path = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar);
+            var root = Path.GetPathRoot(path);
+            var current = root;
+            foreach (var part in path.Substring(root.Length).Split(Path.DirectorySeparatorChar))
+            {
+                if (part.Length == 0)
+                {
+                    continue;
+                }
+                current = Path.Combine(current, part);
+                var target = new DirectoryInfo(current).LinkTarget;
+                if (target != null)
+                {
+                    current = RealPath(Path.GetFullPath(target, Path.GetDirectoryName(current)));
+                }
+            }
+            return current;
+        }
+
         private static string Normalize(string s)
         {
             return s.Replace("\r\n", "\n");
@@ -120,9 +144,11 @@ namespace Phonix.TestE2E
         // assert the complete observable result of the run
         internal PhonixRun Expect(int exitCode, string stdout, string stderr)
         {
-            // stderr first: if phonix crashed, that's the useful failure message
-            NUnit.Framework.Legacy.ClassicAssert.AreEqual(stderr, Stderr, "stderr");
-            NUnit.Framework.Legacy.ClassicAssert.AreEqual(stdout, Stdout, "stdout");
+            // expected values may come from raw string literals, whose line
+            // endings follow the source file's. Compare stderr first: if phonix
+            // crashed, that's the useful failure message.
+            NUnit.Framework.Legacy.ClassicAssert.AreEqual(Normalize(stderr), Stderr, "stderr");
+            NUnit.Framework.Legacy.ClassicAssert.AreEqual(Normalize(stdout), Stdout, "stdout");
             NUnit.Framework.Legacy.ClassicAssert.AreEqual(exitCode, ExitCode, "exit code");
             return this;
         }
