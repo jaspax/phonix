@@ -206,8 +206,9 @@ and is currently empty locally.
   > **Done as a direct copy of the manual** (`doc/src/`): one wiki page per chapter, with
   chapter links rewritten as page links, a `_Sidebar.md` in `SUMMARY.md` order, and the
   `{{#include}}`d files (stdlib listings, Romanian example, license) expanded inline, since
-  the wiki can't include files. Nothing new was added. Content from the old GitLab wiki
-  (`gitlab.com:jaspax/phonix.wiki.git`) may follow.
+  the wiki can't include files. Nothing new was added. The old GitLab wiki
+  (`gitlab.com:jaspax/phonix.wiki.git`) only held installation notes, made obsolete by the
+  single-binary releases, so nothing was migrated from it.
 - [x] **5.2 Remove the stale submodule** (`.gitmodules` + `wiki/`) once content is migrated.
 - [x] **5.3 Reconcile README links** to point at the GitHub wiki.
   > The old `/wikis/*-installation` links were already gone; the README now links to the wiki
