@@ -40,7 +40,9 @@ artifacts.
 # Release Checklist
 
 1. Update `Resx/version` to the new version number
-2. Move the "Unreleased" entries in `CHANGELOG.md` under the new version
+2. Write the new version's section in `CHANGELOG.md` from the history since the last
+   release (`git log v$PREVIOUS..master`, plus the merged PRs and closed issues). PRs don't
+   add changelog entries themselves, so this is where they're written
 3. Ensure that all issues slated for the release are fixed
 4. Update the docs on the GitHub project page
 5. Run through the release process below
