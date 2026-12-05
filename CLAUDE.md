@@ -90,7 +90,11 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
   project reference; set `PHONIX_EXE` to test a different binary. They record *current*
   behavior, which is the contract the parser migration must preserve. Use `PhonixRun`, which
   asserts the exact stdout, stderr and exit code of a whole run, for new tests. Tests that pin
-  ANTLR3 error-recovery artifacts are tagged `[Category("ErrorRecovery")]`.
+  ANTLR3 error-recovery artifacts are tagged `[Category("ErrorRecovery")]`. They're accepted
+  exceptions to the parser migration's byte-identical requirement
+  (`--filter TestCategory!=ErrorRecovery`).
+- A test that records a known bug or a manual error says so in a comment, citing the GitHub
+  issue. When fixing the bug, update the test's expectation.
 - **Parser regeneration** (`Parser/generate.sh`, needs Java) is only needed after editing
   `Phonix.g`. ANTLR 3.1.3 always prints a spurious `indirectDelegates ... NullPointerException`
   internal error on modern JVMs; the script ignores it and checks the outputs instead.

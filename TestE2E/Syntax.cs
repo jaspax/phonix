@@ -54,8 +54,8 @@ namespace Phonix.TestE2E
         {
             // the manual's "NOT valid strings". The messages name the token
             // *after* the bad string (the next line's `feature`), some twice.
-            // `feature foo()` on line 4 is actually accepted, as feature `foo`
-            // with an empty parameter list, though the manual lists it as invalid.
+            // `feature foo()` on line 4 is actually accepted, as feature `foo` with
+            // an empty parameter list, though the manual lists it as invalid (#8).
             PhonixRun.Program("""
                 feature ok
                 feature -foo
@@ -74,7 +74,7 @@ namespace Phonix.TestE2E
         [Category("ErrorRecovery")]
         public void ManualStressDiacriticExampleAsWritten()
         {
-            // manual §"Symbol Macros" declares `symbol ' (diacritic) [+stress]`,
+            // Manual error #8: §"Symbol Macros" declares `symbol ' (diacritic) [+stress]`,
             // but a bare string can't start with a quote: the quote opens a
             // string that never closes
             var run = new PhonixRun();

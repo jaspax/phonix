@@ -44,7 +44,7 @@ namespace Phonix.TestE2E
         [Test]
         public void ManualCoalescenceExampleAsWritten()
         {
-            // The manual's `sk => S*` example does not parse: `S*` lexes as a
+            // Manual error #8: the `sk => S*` example does not parse: `S*` lexes as a
             // single symbol string, and there is no symbol '*'. It works as `S *`.
             PhonixRun.Program(PhonixRun.StdImports + "rule c sk => S*\n", "")
                 .ExpectParseErrors(
@@ -98,7 +98,7 @@ namespace Phonix.TestE2E
         [Test]
         public void UnspellableOutput()
         {
-            // The manual says unspellable segments are written as "[?]"; in fact
+            // Manual error #8: it says unspellable segments are written as "[?]"; in fact
             // the full feature matrix is written, with a warning.
             PhonixRun.Program(PhonixRun.StdImports + "rule r a => [+cons +syll +nas +lat]\n", "ba\n").Expect(0,
                 "b[-bk +cons -fr -hi +lat +lo +nas +son +str +syll]\n",

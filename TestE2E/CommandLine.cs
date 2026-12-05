@@ -90,7 +90,7 @@ namespace Phonix.TestE2E
         [Test]
         public void WarnFatalHasNoEffectWhenQuiet()
         {
-            // -q stops warnings from being raised at all, so -w never sees them
+            // BUG #7: -q stops warnings from being raised at all, so -w never sees them
             PhonixRun.Program(WarningProgram, "ab\n", "-w", "-q").Expect(Success, "ab\n", "");
         }
 

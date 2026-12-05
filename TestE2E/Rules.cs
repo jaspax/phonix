@@ -49,7 +49,7 @@ namespace Phonix.TestE2E
         [Test]
         public void ExcludedContextWithLeftBoundaryOnly()
         {
-            // BUG: the manual says `// $ _` is equivalent to `/ [] _` above (don't
+            // BUG #6: the manual says `// $ _` is equivalent to `/ [] _` above (don't
             // apply word-initially), but the exclusion never matches, so the
             // initial f is voiced too. This test records current behavior.
             Std("rule vwe [+cont] => [+vc] // $ _", "fafa\n").ExpectOutput("vava\n");
@@ -80,7 +80,7 @@ namespace Phonix.TestE2E
         [Test]
         public void ClusterSpirantization()
         {
-            // The manual says apta => afta and abda => avda. The rule applies
+            // Manual error #8: it says apta => afta and abda => avda. The rule applies
             // as described, but std.symbols has no exact symbol for the
             // results, so they are written as feature matrices.
             Std("rule cs [$vc -son] => [+cont] / _ [$vc -son]", "apta\nabda\nabta\n").Expect(0,
