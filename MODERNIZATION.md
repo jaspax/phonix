@@ -48,9 +48,19 @@ The single highest-leverage change; everything else builds on it.
   replaced by the SDK's commit-stamped informational version in the crash report. The
   `.mdb`/`.pdb`/`.xml`/`Antlr3.Utility.*` files and `phonix.sh` are removed. The runtime DLL
   stays (see 1.2).
-- [ ] **1.4 Packaging via `dotnet publish`.** Self-contained, single-file, cross-platform
+- [x] **1.4 Packaging via `dotnet publish`.** Self-contained, single-file, cross-platform
   binaries replace the Debian `.deb`/`mono`-wrapper scheme. Decide whether to keep a `.deb`
   target at all (probably not worth it once a self-contained binary exists).
+  > **Done. Decisions:** self-contained single-file binaries (the core use case is "download one
+  file and run it"); targets **linux-x64, win-x64, osx-arm64** only (add others on request);
+  **`.deb` dropped** (`debian/` removed; its changelog became `CHANGELOG.md`); the **GitHub
+  project page is the documentation home**, and `-h` gives the CLI summary and points there;
+  **no macOS signing/notarization** (the README documents the `xattr` / "Open Anyway" and
+  SmartScreen workarounds). Builds are trimmed, compressed, and use invariant globalization
+  (no libicu dependency), which takes them from ~74 MB to ~13 MB. The trimmed build passes the
+  full E2E suite and gives identical output and debug traces on `perf/` and an IPA sample.
+  The version now comes from `Resx/version`. `make publish` / `make testpublish`; CI
+  publishes each RID, re-runs E2E against it, and uploads it as an artifact.
 
 ## 2. Test framework: NUnit 2.6 → NUnit 4  *(agreed)*
 
@@ -137,7 +147,8 @@ readable formats; texinfo is just unpleasant to author now. Note `doc/` already 
   output is something texinfo can't even do, and fits a CLI tool). Alternatives: **Pandoc**
   (pure Markdown → anything, maximum simplicity, least structure) or **Sphinx/MyST** (Python;
   heavier, strong cross-referencing — likely overkill here).
-- [ ] **4.2 Convert `phonix.texinfo`** to the chosen format (Pandoc can do the first-pass
+- [ ] **4.2 Convert `phonix.texinfo`** (its "Installation"/running section still describes
+  Mono and the `.deb`; rewrite it for the single-binary download while converting) to the chosen format (Pandoc can do the first-pass
   texinfo→target conversion to bootstrap). Verify PDF + HTML output and wire into the build.
 - [ ] **4.3 Clarify doc scope vs. the wiki (see §5).** Narrative/how-to/install docs belong in
   the GitHub wiki; the formal *language reference* is the artifact that still needs
@@ -155,12 +166,19 @@ and is currently empty locally.
 
 ## 6. CI / GitHub integration
 
-- [ ] **6.1 GitHub Actions** for `dotnet build` + `dotnet test` on push/PR (matrix across OSes
+- [~] **6.1 GitHub Actions** for `dotnet build` + `dotnet test` on push/PR (matrix across OSes
   to prove cross-platform). Add doc build + `dotnet publish` artifact jobs.
+  > **Done except the doc-build job**, which waits on §4. `.github/workflows/ci.yml` runs on
+  Ubuntu, Windows and macOS: build, unit tests, E2E tests, then publish plus E2E against the
+  published binary, and uploads the binary as an artifact.
 - [ ] **6.2 Release automation** — tag → build self-contained binaries + manual (PDF/HTML) →
-  attach to a GitHub Release. Replaces the manual GitLab release checklist in `CONTRIBUTING.md`.
-- [ ] **6.3 File these numbered items as GitHub issues** and update `CONTRIBUTING.md` (its build
-  instructions, dependency list, and release process are all written for the Mono/Make world).
+  attach to a GitHub Release. `CONTRIBUTING.md` currently describes an interim manual process
+  (tag, then attach the CI artifacts). Asset names are already fixed by the README:
+  `phonix-linux-x64`, `phonix-win-x64.exe`, `phonix-osx-arm64`. Note that
+  `actions/upload-artifact` drops the Unix executable bit, so the release job should restore
+  it or ship `.tar.gz` archives for Linux and macOS.
+- [ ] **6.3 File these numbered items as GitHub issues.** (`CONTRIBUTING.md` has already been
+  rewritten for the dotnet build.)
 
 ## 7. Behavioral safety net + test coverage  *(§7.1–7.3 are a precondition for §3)*
 
@@ -221,4 +239,4 @@ hardens it into a **behavioral-equivalence gate** *before* the parser is touched
   On the table but not required; can be incremental.
 - **Doc tooling (§4.1):** **Asciidoctor** (recommended) vs. Pandoc vs. Sphinx.
 - ~~**Target framework (§1.1)**~~ — went with **.NET 10 LTS** (8 is out of support as of Nov 2026).
-- **Packaging (§1.4):** drop `.deb` in favor of `dotnet publish` self-contained binaries?
+- ~~**Packaging (§1.4)**~~ — decided; see §1.4.

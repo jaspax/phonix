@@ -223,6 +223,8 @@ namespace Phonix
             return rv;
         }
 
+        public const string ProjectUrl = "https://github.com/jaspax/phonix";
+
         private static string HelpMessage
         {
             get
@@ -233,16 +235,11 @@ namespace Phonix
                     "   -o, --output        specify the lexicon output file\n" +
                     "   -q, --quiet         print only fatal errors\n" +
                     "   -d, --debug         print debugging messages\n" +
-                    "   -v, --verbose       print extra verbose imessages (more than -d)\n" +
+                    "   -v, --verbose       print extra verbose messages (more than -d)\n" +
                     "   -w, --warn-fatal    treat all warnings as fatal errors\n" +
                     "   -h, --help          show this help message\n" +
                     "   --version           show the phonix version\n\n" +
-                    "For additional help, consult the Phonix manual available online at http://phonix.googlecode.com";
-
-                if (Environment.OSVersion.Platform == PlatformID.Unix)
-                {
-                    msg += "\nThe full Phonix manual may also be viewed as an info doc by using the command `info phonix'.";
-                }
+                    "For documentation of the Phonix language, see " + ProjectUrl;
 
                 return msg;
             }

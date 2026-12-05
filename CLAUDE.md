@@ -36,7 +36,7 @@ is under way; see `MODERNIZATION.md` for status.
 | `examples/` | Sample programs with paired `.input` / `.output` fixtures used by the E2E tests. |
 | `doc/` | The reference manual (`phonix.texinfo`) plus DocBook / man-page artifacts. |
 | `lib/` | Vendored ANTLR 3.1.3 tool jar and matching `Antlr3.Runtime.dll` (NuGet only has the incompatible 3.5.x). Both go away with the parser migration. |
-| `debian/` | Legacy `.deb` packaging, not wired into the current build (pending MODERNIZATION §1.4). `CHANGELOG` at the root symlinks to `debian/changelog`. |
+| `.github/workflows/` | CI: build, unit and E2E tests, publish, and E2E against the published binary, on Linux/Windows/macOS. |
 | `wiki/` | Git submodule for the project wiki (currently empty/uninitialized; being moved to the GitHub project wiki). |
 
 ## Architecture
@@ -94,8 +94,12 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
 - **Parser trace mode** (old `make debug`): `Parser/generate.sh -debug`, then
   `dotnet build -p:PhonixDebug=true`. Regenerate normally afterwards — don't commit the
   debug parser.
-- The `Makefile` holds only convenience wrappers (`build`, `test`, `parser`) and the texinfo
-  `doc` targets.
+- **Release binaries** are self-contained, trimmed single files:
+  `dotnet publish Core -c Release -r <rid>` or `make publish [RID=...]` → `dist/<rid>/`.
+  Supported RIDs: `linux-x64`, `win-x64`, `osx-arm64`. Trimming is on, so if you add
+  reflection-heavy code, check `make testpublish` (E2E against the published binary).
+- The `Makefile` holds only convenience wrappers (`build`, `test`, `publish`, `parser`) and
+  the texinfo `doc` targets.
 
 ## Conventions
 
@@ -107,7 +111,8 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
   automatically under its bare file name (e.g. `std.features`), which is the name `import`
   and `GetManifestResourceStream` look up.
 - `Resx/version` is the single source of truth for the version string (embedded into the
-  binary and included by the manual and Debian changelog).
+  binary, used as the assembly version, and included by the manual). User-facing changes go
+  under "Unreleased" in `CHANGELOG.md`.
 
 ## Git
 
