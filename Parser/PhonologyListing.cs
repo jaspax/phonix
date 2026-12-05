@@ -39,13 +39,15 @@ namespace Phonix.Parse
             _phono.RuleSet.RuleDefined += rule => _definedRule = rule;
         }
 
+        // A file imported more than once is listed once, with the imports of
+        // one parse of it (every parse imports the same files).
         public void BeginFile(string file)
         {
             if (!_imports.ContainsKey(file))
             {
                 _files.Add(file);
-                _imports[file] = new List<string>();
             }
+            _imports[file] = new List<string>();
         }
 
         public void AddImport(string file, string imported)

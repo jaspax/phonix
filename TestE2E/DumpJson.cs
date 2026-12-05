@@ -64,6 +64,22 @@ namespace Phonix.TestE2E
         }
 
         [Test]
+        public void FileImportedTwiceIsListedOnce()
+        {
+            var run = new PhonixRun();
+            run.WriteFile("a.phonix", "import b.phonix\n");
+            run.WriteFile("b.phonix", "feature f\n");
+            run.Run("import a.phonix\nimport a.phonix\n", "", "--dump-json");
+            AssertJson($$"""
+                [
+                    {"path": {{JsonValue.Create(run.PhonixFile).ToJsonString()}}, "imports": ["a.phonix", "a.phonix"]},
+                    {"path": "a.phonix", "imports": ["b.phonix"]},
+                    {"path": "b.phonix", "imports": []}
+                ]
+                """, JsonNode.Parse(run.Stdout)["files"]);
+        }
+
+        [Test]
         public void Features()
         {
             var features = Dump("import inv.phonix\n")["features"];
