@@ -30,6 +30,8 @@ namespace Phonix
             public string PhonixFile;
             public TextReader Reader = Console.In;
             public TextWriter Writer = Console.Out;
+            public string OutFile;
+            public bool DumpJson;
             public Log.Level LogLevel = Log.Level.Warning;
             public Log.Level WarningLevel = Log.Level.Error;
         }
@@ -59,8 +61,18 @@ namespace Phonix
                 logger = new Log(config.LogLevel, config.WarningLevel, Console.Error, phono, parser);
                 logger.Start();
 
-                parser.Parse(phono);
-                InputLoop(phono, config.Reader, config.Writer, Console.Error);
+                if (config.DumpJson)
+                {
+                    var listing = new PhonologyListing(phono);
+                    parser.Listing = listing;
+                    parser.Parse(phono);
+                    WriteJson(config, listing.Write);
+                }
+                else
+                {
+                    parser.Parse(phono);
+                    InputLoop(phono, config.Reader, config.Writer, Console.Error);
+                }
             }
             catch (ArgumentException ex)
             {
@@ -100,6 +112,27 @@ namespace Phonix
             }
 
             return (int) rv;
+        }
+
+        // JSON is written as UTF-8 whatever the console's encoding, to the -o
+        // file or stdout
+        private static void WriteJson(Config config, Action<Stream> write)
+        {
+            if (config.OutFile == null)
+            {
+                using (var stdout = Console.OpenStandardOutput())
+                {
+                    write(stdout);
+                }
+            }
+            else
+            {
+                config.Writer.Close();
+                using (var file = File.Create(config.OutFile))
+                {
+                    write(file);
+                }
+            }
         }
 
         public static void InputLoop(Phonology phono, TextReader reader, TextWriter writer, TextWriter err)
@@ -179,6 +212,7 @@ namespace Phonix
                             }
                             string file = args[i];
                             rv.Writer = File.CreateText(file);
+                            rv.OutFile = file;
                             break;
                         }
 
@@ -200,6 +234,10 @@ namespace Phonix
                         case "-v":
                         case "--verbose":
                             rv.LogLevel = Log.Level.Verbose;
+                            break;
+
+                        case "--dump-json":
+                            rv.DumpJson = true;
                             break;
 
                         case "-h":
@@ -244,6 +282,7 @@ namespace Phonix
                     "   -d, --debug         print debugging messages\n" +
                     "   -v, --verbose       print extra verbose messages (more than -d)\n" +
                     "   -w, --warn-fatal    exit on the first warning, as a fatal error\n" +
+                    "   --dump-json         print the compiled phonology as JSON, and exit\n" +
                     "   -h, --help          show this help message\n" +
                     "   --version           show the phonix version\n\n" +
                     "For documentation of the Phonix language, see " + ProjectUrl;

@@ -70,6 +70,13 @@ namespace Phonix.Parse
             return (T) value;
         }
 
+        // The value of a node, or null if it has none. For DeclarationRecorder,
+        // which describes the declarations built here.
+        internal T ValueOf<T>(IParseTree node) where T : class
+        {
+            return node != null && _values.TryGetValue(node, out object value) ? value as T : null;
+        }
+
         // Sets the value of a node whose rule parsed successfully
         private void Set(ParserRuleContext ctx, Func<object> value)
         {
