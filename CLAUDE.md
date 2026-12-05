@@ -87,7 +87,10 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
 ```
 
 - The E2E tests run the `phonix` executable copied into their own output directory by the
-  project reference; set `PHONIX_EXE` to test a different binary.
+  project reference; set `PHONIX_EXE` to test a different binary. They record *current*
+  behavior, which is the contract the parser migration must preserve. Use `PhonixRun`, which
+  asserts the exact stdout, stderr and exit code of a whole run, for new tests. Tests that pin
+  ANTLR3 error-recovery artifacts are tagged `[Category("ErrorRecovery")]`.
 - **Parser regeneration** (`Parser/generate.sh`, needs Java) is only needed after editing
   `Phonix.g`. ANTLR 3.1.3 always prints a spurious `indirectDelegates ... NullPointerException`
   internal error on modern JVMs; the script ignores it and checks the outputs instead.

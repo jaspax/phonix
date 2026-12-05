@@ -32,6 +32,23 @@ namespace Phonix.TestE2E
             private set;
         }
 
+        // exit code of the most recent process, available after End()
+        internal int? ExitCode
+        {
+            get;
+            private set;
+        }
+
+        internal PhonixWrapper ValidateExitCode(int expected)
+        {
+            if (ExitCode == null)
+            {
+                throw new InvalidOperationException("ValidateExitCode() must follow End()");
+            }
+            ClassicAssert.AreEqual(expected, ExitCode.Value, "exit code");
+            return this;
+        }
+
         // path of the phonix executable under test
         internal static string PhonixExe
         {
@@ -169,6 +186,7 @@ namespace Phonix.TestE2E
             }
 
             phonixProcess.WaitForExit();
+            ExitCode = phonixProcess.ExitCode;
             phonixProcess.Dispose();
             phonixProcess = null;
 

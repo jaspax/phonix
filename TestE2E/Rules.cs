@@ -1,0 +1,318 @@
+using System;
+
+namespace Phonix.TestE2E
+{
+    using NUnit.Framework;
+
+    // Rules: manual §"Rules". Most tests are the manual's own examples, run
+    // against std.features/std.symbols as the manual assumes.
+    [TestFixture]
+    public class RulesTest
+    {
+        private static PhonixRun Std(string rules, string input, params string[] args)
+        {
+            return PhonixRun.Program(PhonixRun.StdImports + rules + "\n", input, args);
+        }
+
+        // --- Basic transformations ---
+
+        [Test]
+        public void SymbolAndMatrixMatchesAndActions()
+        {
+            Std("""
+                rule s-to-z s => z
+                rule s-voicing f => [+vc]
+                rule continuant-voicing [+cont] => [+vc]
+                """, "sfx\n").ExpectOutput("zvG\n");
+        }
+
+        [Test]
+        public void PostnasalVoicingWithException()
+        {
+            Std("rule pv [+cont] => [+vc] / [+nas] _ // N _", "anfa\nNfa\nafa\n")
+                .ExpectOutput("anva\nNfa\nafa\n");
+        }
+
+        [Test]
+        public void FinalPostnasalVoicing()
+        {
+            Std("rule fpv [+cont] => [+vc] / [+nas] _ $", "anf\nanfa\n").ExpectOutput("anv\nanfa\n");
+        }
+
+        [Test]
+        public void ContextWithEmptyMatrix()
+        {
+            // manual: `/ [] _` voices every continuant except a word-initial one
+            Std("rule vwe [+cont] => [+vc] / [] _", "fafa\n").ExpectOutput("fava\n");
+        }
+
+        [Test]
+        public void ExcludedContextWithLeftBoundaryOnly()
+        {
+            // BUG: the manual says `// $ _` is equivalent to `/ [] _` above (don't
+            // apply word-initially), but the exclusion never matches, so the
+            // initial f is voiced too. This test records current behavior.
+            Std("rule vwe [+cont] => [+vc] // $ _", "fafa\n").ExpectOutput("vava\n");
+        }
+
+        [Test]
+        public void ExcludedContextWithRightBoundaryOnly()
+        {
+            Std("rule vwe [+cont] => [+vc] // _ $", "fafaf\n").ExpectOutput("vavaf\n");
+        }
+
+        // --- Inserting and deleting ---
+
+        [Test]
+        public void EEpenthesis()
+        {
+            Std("rule ee * => e / $ _ s[-cont]", "spa\nsa\nasp\n").ExpectOutput("espa\nsa\nasp\n");
+        }
+
+        [Test]
+        public void FinalConsonantDeletion()
+        {
+            Std("rule fcd [-son] => * / _ $", "pat\npa\n").ExpectOutput("pa\npa\n");
+        }
+
+        // --- Rule variables ---
+
+        [Test]
+        public void ClusterSpirantization()
+        {
+            // The manual says apta => afta and abda => avda. The rule applies
+            // as described, but std.symbols has no exact symbol for the
+            // results, so they are written as feature matrices.
+            Std("rule cs [$vc -son] => [+cont] / _ [$vc -son]", "apta\nabda\nabta\n").Expect(0,
+                "a[+cons +cont -ro -son -vc]ta\n" +
+                "a[+cons +cont -ro -son +vc]da\n" +
+                "abta\n",
+                "Unable to match any symbol to [+cons +cont -ro -son -vc]\n" +
+                "Unable to match any symbol to [+cons +cont -ro -son +vc]\n");
+        }
+
+        [Test]
+        public void NasalAssimilationWithActionVariables()
+        {
+            // manual: d+m => n+m and n+b => d+b; again no exact std symbol
+            Std("rule na [-cont] => [$nas $son] / _ [-cont $nas $son]", "adma\nanba\n").Expect(0,
+                "a[+ant +cons -cont -dist +nas +son +vc]ma\n" +
+                "a[+ant +cons -cont -dist -lat -son]ba\n",
+                "Unable to match any symbol to [+ant +cons -cont -dist +nas +son +vc]\n" +
+                "Unable to match any symbol to [+ant +cons -cont -dist -lat -son]\n");
+        }
+
+        [Test]
+        public void UnusedContextVariableIsSilent()
+        {
+            // manual: an extra $son in the context "has no effect" and no warning
+            Std("rule nam [-cont] => [$nas] / _ [-cont $nas $son]", "adma\n").Expect(0,
+                "a[+ant +cons -cont -dist +nas -son +vc]ma\n",
+                "Unable to match any symbol to [+ant +cons -cont -dist +nas -son +vc]\n");
+        }
+
+        [Test]
+        public void UndefinedActionVariableWarns()
+        {
+            Std("rule nam2 [-cont] => [$nas $son] / _ [-cont $nas]", "adma\n").Expect(0, "adma\n",
+                "In rule 'nam2': variable $son used without appearing in rule context; some parts of this rule may be skipped\n");
+        }
+
+        // --- Node feature values, assimilation, gemination ---
+
+        [Test]
+        public void NodePresenceInContext()
+        {
+            Std("rule pc [+fr -bk] => [-fr] / [Labial] _", "pi\nti\nui\n").ExpectOutput("p1\nti\nu1\n");
+        }
+
+        [Test]
+        public void NodeAbsenceInContext()
+        {
+            Std("rule nc [+fr -bk] => [-fr] / [*Coronal] _", "pi\nti\nki\n").ExpectOutput("p1\nti\nk1\n");
+        }
+
+        [Test]
+        public void NodeNullInAction()
+        {
+            Std("rule fg [-cont] => [*Place] / _ $", "pat\nak\n").ExpectOutput("pa?\na?\n");
+        }
+
+        [Test]
+        public void NasalPlaceAssimilation()
+        {
+            Std("rule npa [+nas] => [$Place] / _ [+cons $Place]", "anpa\namka\nanta\n")
+                .ExpectOutput("ampa\naNka\nanta\n");
+        }
+
+        [Test]
+        public void IntervocalicGemination()
+        {
+            Std("rule ig * => [$ROOT] / [-cons][+cons $ROOT] _ [-cons]", "ata\nasa\n")
+                .ExpectOutput("atta\nassa\n");
+        }
+
+        // --- Optional and repeated segments ---
+
+        [Test]
+        public void OptionalSegment()
+        {
+            Std("rule or a => i / k(r) _", "ka\nkra\nkrra\n").ExpectOutput("ki\nkri\nkrra\n");
+        }
+
+        [Test]
+        public void ZeroOrMoreSegments()
+        {
+            Std("rule mr a => i / k(r)* _", "ka\nkra\nkrrrra\n").ExpectOutput("ki\nkri\nkrrrri\n");
+        }
+
+        [Test]
+        public void OneOrMoreSegments()
+        {
+            Std("rule alr a => i / k(r)+ _", "ka\nkra\nkrra\n").ExpectOutput("ka\nkri\nkrri\n");
+        }
+
+        // --- Feature macros ---
+
+        [Test]
+        public void FeatureMacroInContext()
+        {
+            Std("""
+                feature [V] [-cons +son +syll]
+                rule m [+cons] => [+vc] / [[V]] _ [[V]]
+                """, "apa\npa\n").ExpectOutput("aba\npa\n");
+        }
+
+        [Test]
+        public void FeatureMacroLowerAllVowels()
+        {
+            // the manual's example, with a minimal inventory (std.symbols has no
+            // symbols for lowered front or rounded vowels)
+            PhonixRun.Program("""
+                feature cons
+                feature son
+                feature syll
+                feature hi
+                feature lo
+                symbol i [-cons +son +syll +hi -lo]
+                symbol a [-cons +son +syll -hi +lo]
+                symbol p [+cons -son -syll -hi -lo]
+                feature [V] [-cons +son +syll]
+                rule lower-all-vowels [[V]] => [-hi +lo]
+                """, "pip\n").ExpectOutput("pap\n");
+        }
+
+        // --- Rule parameters ---
+
+        [Test]
+        public void DirectionAffectsReapplication()
+        {
+            Std("rule va [+cons] => [+vc] / _ [+cons +vc]", "astga\n").ExpectOutput("asdga\n");
+            Std("rule va (direction=right-to-left) [+cons] => [+vc] / _ [+cons +vc]", "astga\n")
+                .ExpectOutput("azdga\n");
+        }
+
+        [Test]
+        public void FilterIgnoresNonMatchingSegments()
+        {
+            Std("rule vh (filter=[+syll]) [-fr] => [+fr -bk] / _ [+fr]", "otupi\nopuk\n")
+                .ExpectOutput("otypi\nopuk\n");
+        }
+
+        [Test]
+        public void FilterWithFeatureMacro()
+        {
+            Std("""
+                feature [V] [-cons +son +syll]
+                rule h (filter=[[V]]) [[V]] => [+fr -bk] / _ i
+                """, "otpi\n").ExpectOutput("2tpi\n");
+        }
+
+        [Test]
+        public void MultipleRuleParameters()
+        {
+            Std("rule leftward-example (direction=right-to-left filter=[+cons]) s => z", "sas\n")
+                .ExpectOutput("zaz\n");
+        }
+
+        [Test]
+        public void ApplicationRateZeroAndOne()
+        {
+            Std("""
+                rule never (applicationRate=0) a => b
+                rule always (applicationRate=1) c => d
+                """, "ac\n").ExpectOutput("ad\n");
+        }
+
+        [Test]
+        public void FractionalApplicationRate()
+        {
+            // sporadic: the result is random, so only check it's one of the two
+            var run = Std("rule sometimes (applicationRate=0.5) a => b", "a\n");
+            Assert.That(run.ExitCode, Is.EqualTo(0));
+            Assert.That(run.Stderr, Is.Empty);
+            Assert.That(run.Stdout, Is.EqualTo("a\n").Or.EqualTo("b\n"));
+        }
+
+        [Test]
+        public void PersistentRulesReapplyInDeclarationOrder()
+        {
+            // persistent rules run first and again after every change,
+            // wherever they are declared
+            Std("""
+                rule r1 a => b
+                rule p2 (persist) b => c
+                rule p1 (persist) c => d
+                """, "a\nb\n").ExpectOutput("d\nd\n");
+        }
+
+        [Test]
+        public void RuleRedefinitionWarnsAndKeepsBoth()
+        {
+            Std("""
+                rule r a => b
+                rule r b => c
+                """, "a\n").Expect(0, "c\n", "Rule r redefined\n");
+        }
+
+        [Test]
+        public void InvalidDirection()
+        {
+            Std("rule r (direction=sideways) a => e", "")
+                .ExpectParseErrors("3: Invalid value for direction: sideways");
+        }
+
+        [Test]
+        public void PersistTakesNoValue()
+        {
+            Std("rule r (persist=yes) a => e", "").ExpectParseErrors("3: Invalid value for persist: yes");
+        }
+
+        [Test]
+        public void ApplicationRateNotADecimal()
+        {
+            Std("rule r (applicationRate=abc) a => e", "")
+                .ExpectParseErrors("3: Invalid value for applicationRate: abc (value was not a decimal)");
+        }
+
+        [Test]
+        public void UnknownRuleParameter()
+        {
+            Std("rule r (bogus) a => e", "").ExpectParseErrors("3: Unknown parameter: 'bogus'");
+        }
+
+        [Test]
+        public void ParameterErrorsDoNotStopParsing()
+        {
+            // unlike syntax errors, invalid parameters are reported line by line
+            Std("""
+                rule r1 (direction=sideways) a => e
+                rule r2 (bogus) a => e
+                feature f (type=weird)
+                """, "").ExpectParseErrors(
+                    "3: Invalid value for direction: sideways",
+                    "4: Unknown parameter: 'bogus'",
+                    "5: Invalid value for type: weird");
+        }
+    }
+}
