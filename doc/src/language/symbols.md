@@ -160,5 +160,6 @@ rule match-with-stress
     [(a) +stress] => [(e)]
 ```
 
-Symbol macros are expanded when your Phonix file is parsed. If you run your file in debug
-mode, Phonix will show you what your rules look like after macros have been expanded.
+Symbol macros are expanded when your Phonix file is parsed. If you run your file in
+verbose mode (`-v`), Phonix will show you what your rules look like after macros have been
+expanded (see [Debugging your rules](../usage.md#debugging-your-rules)).
