@@ -36,15 +36,37 @@ other common scripting tools. You invoke in on the command line like this:
 
     phonix language.phonix -i input_wordlist.txt -o output_wordlist.txt
 
-The Phonix interpreter is written in C# and can run on any platform that has .NET, including
-all versions of Windows, and most flavors of Linux and MacOSX thanks to the Mono project.
-Phonix development is done using Mono in a Linux environment.
+Phonix is a single self-contained executable for Linux, Windows and macOS: there is no
+runtime or anything else to install. Run `phonix -h` for a summary of the command-line
+options.
 
 # Installation
 
-[Installing Phonix on Linux](/jaspax/phonix/wikis/linux-installation)
+Download the file for your platform from the
+[Releases page](https://github.com/jaspax/phonix/releases) and put it somewhere on your
+`PATH`:
 
-[Installing Phonix on Windows](/jaspax/phonix/wikis/windows-installation)
+| Platform | File |
+|---|---|
+| Linux (x64) | `phonix-linux-x64` |
+| Windows (x64) | `phonix-win-x64.exe` |
+| macOS (Apple Silicon) | `phonix-osx-arm64` |
 
-[Installing Phonix on Mac](/jaspax/phonix/wikis/mac-installation)
+On Linux and macOS, make the file executable after downloading:
 
+    chmod +x phonix
+
+**macOS:** the binary isn't signed by Apple, so the first time you run it macOS will
+say it "cannot be opened because the developer cannot be verified". Clear the download
+quarantine flag once and it will run normally:
+
+    xattr -d com.apple.quarantine phonix
+
+(Alternatively: try to run it once, then go to System Settings → Privacy & Security and
+click **Open Anyway**.)
+
+**Windows:** SmartScreen may warn that the app is unrecognized. Click **More info** →
+**Run anyway**.
+
+Other platforms (e.g. Linux on ARM, Intel Macs) don't have prebuilt binaries yet; please
+open an issue if you need one, or build from source (see [CONTRIBUTING.md](CONTRIBUTING.md)).

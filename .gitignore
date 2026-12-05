@@ -11,3 +11,6 @@ PhonixCrashReport.txt
 # editor / misc
 *.swp
 .tags
+
+# release binaries (make publish)
+dist/

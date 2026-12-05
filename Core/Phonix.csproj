@@ -14,6 +14,27 @@
     <RootNamespace>Phonix</RootNamespace>
     <StartupObject>Phonix.Shell</StartupObject>
     <EnableDefaultItems>false</EnableDefaultItems>
+    <!-- Resx/version is the single source of truth for the version -->
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../Resx/version').Trim())</Version>
+  </PropertyGroup>
+
+  <!--
+    Release binaries: `dotnet publish Core -c Release -r <rid>` (or `make publish`)
+    produces one self-contained executable that needs no .NET install. Supported RIDs:
+    linux-x64, win-x64, osx-arm64.
+  -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- ~74 MB -> ~13 MB. Verified against the E2E suite and the perf corpus
+         (identical output and debug trace). -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <!-- no dependency on libicu on Linux; phonix does no culture-sensitive text work -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- keep file/line numbers in crash reports without shipping a separate .pdb -->
+    <DebugType>embedded</DebugType>
   </PropertyGroup>
 
   <!-- `dotnet build -p:PhonixDebug=true` enables the parser-tracing code paths
