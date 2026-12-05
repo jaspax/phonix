@@ -107,6 +107,8 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
   `dotnet publish Core -c Release -r <rid>` or `make publish [RID=...]` → `dist/<rid>/`.
   Supported RIDs: `linux-x64`, `win-x64`, `osx-arm64`. Trimming is on, so if you add
   reflection-heavy code, check `make testpublish` (E2E against the published binary).
+- **Releases** are automated: pushing a tag `v<Resx/version>` builds, tests and publishes a
+  GitHub Release (`.github/workflows/release.yml`; the process is in `CONTRIBUTING.md`).
 - The `Makefile` holds only convenience wrappers (`build`, `test`, `publish`, `doc`).
 - **The manual** is Markdown built by mdBook (`make doc` → `doc/book/`). A language change
   should update the relevant chapter in `doc/src/language/`. The stdlib listings, the
