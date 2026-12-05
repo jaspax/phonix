@@ -4,7 +4,6 @@
 
 * The [.NET 10 SDK](https://dotnet.microsoft.com/download)
 * Optional: `make`, for the convenience targets below
-* Optional: a Java runtime, only to regenerate the parser after editing `Parser/Phonix.g`
 * Optional: `texinfo` (`makeinfo`, `texi2pdf`), only to build the manual
 
 Development works on Linux, macOS and Windows.
@@ -26,9 +25,6 @@ The `Makefile` wraps the common cases:
 `linux-x64`, `win-x64` and `osx-arm64`)
 
 `make testpublish` - publish, then run the end-to-end suite against the published binary
-
-`make parser` - regenerate `Parser/PhonixLexer.cs` and `Parser/PhonixParser.cs` from the
-grammar (these are committed, so this is only needed after editing `Phonix.g`)
 
 `make doc` - build the manual from `doc/phonix.texinfo`
 

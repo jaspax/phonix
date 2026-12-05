@@ -29,13 +29,12 @@ is under way; see `MODERNIZATION.md` for status.
 | Path | Contents |
 |---|---|
 | `Core/` | The interpreter: domain model (features, symbols, segments, rules, words), rule engine, and the CLI `Shell`. ~40 source files, one class each. |
-| `Parser/` | ANTLR3 grammar (`Phonix.g`) plus hand-written partial-class extensions (`PhonixParserExt.cs`), model-construction helpers (`Util.cs`), and `SemanticContext.cs`. The generated `PhonixLexer.cs` / `PhonixParser.cs` are **committed**; regenerate them with `Parser/generate.sh` after editing the grammar. |
+| `Parser/` | The parser, written with the [Pidgin](https://github.com/benjamin-hodgson/Pidgin) parser-combinator library: `PhonixParser.cs` (public API, file/import resolution), `PhonixLexer.cs` (tokens), `PhonixGrammar.cs` (the grammar rules and their semantic actions), `Recognizer.cs` (ANTLR3-compatible error reporting and recovery), plus the model-construction helpers in `Util.cs` and `SemanticContext.cs`. |
 | `Resx/` | Embedded resources compiled into the executable: the standard library (`std.features`, `std.symbols`, `std.symbols.ipa`, …) that `.phonix` files pull in via `import`, plus the `version` string. |
 | `Test/` | NUnit 4 unit tests, mirroring `Core/` file-for-file. |
 | `TestE2E/` | End-to-end tests that run the locally built `phonix` executable as a child process against fixture inputs (e.g. `examples/romanian.*`). |
 | `examples/` | Sample programs with paired `.input` / `.output` fixtures used by the E2E tests. |
 | `doc/` | The reference manual (`phonix.texinfo`) plus DocBook / man-page artifacts. |
-| `lib/` | Vendored ANTLR 3.1.3 tool jar and matching `Antlr3.Runtime.dll` (NuGet only has the incompatible 3.5.x). Both go away with the parser migration. |
 | `.github/workflows/` | CI: build, unit and E2E tests, publish, and E2E against the published binary, on Linux/Windows/macOS. |
 | `wiki/` | Git submodule for the project wiki (currently empty/uninitialized; being moved to the GitHub project wiki). |
 
@@ -43,12 +42,18 @@ is under way; see `MODERNIZATION.md` for status.
 
 The data flow for a run is:
 
-1. **Parse** (`Parser/`). `PhonixParser.FileParser(file)` builds a parser; `Parse(phono)`
-   walks the grammar. The grammar is **action-heavy**: semantic actions embedded in
-   `Phonix.g` build the `Phonology` model *directly during the parse* (there are no AST
-   rewrite rules). `import` statements recurse into `ParseImport`, which resolves `std.*`
-   from embedded resources and other paths as files. `Util.cs` contains the factory logic
-   the actions call.
+1. **Parse** (`Parser/`). `PhonixParser.FileParser(file)` reads the file; `Parse(phono)`
+   tokenizes it (`PhonixLexer`) and runs the grammar (`PhonixGrammar`), Pidgin parsers
+   over the token stream, one per rule of the original ANTLR3 grammar. The parsers build
+   the `Phonology` model *directly during the parse* (no syntax tree), calling the
+   factories in `Util.cs`. That's deliberate: the error messages for an erroneous file,
+   which the E2E tests pin, depend on exactly when each part of the model is built.
+   `Recognizer.cs` reproduces ANTLR3's error handling: per-rule error reporting, recovery
+   by skipping to a token in the FOLLOW sets of the rules in progress (declared with
+   `FollowedBy(...)` at each invocation), and continuing after semantic errors. Read its
+   header comment before changing the grammar. `import` statements recurse into
+   `ParseImport`, which resolves a name relative to the working directory, then the
+   importing file's directory, then the embedded `std.*` resources.
 
 2. **Model** (`Core/`). A `Phonology` is a container of three sets:
    - `FeatureSet` — the declared features. A `Feature` is `Unary`, `Binary`, `Scalar`, or
@@ -88,24 +93,17 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
 
 - The E2E tests run the `phonix` executable copied into their own output directory by the
   project reference; set `PHONIX_EXE` to test a different binary. They record *current*
-  behavior, which is the contract the parser migration must preserve. Use `PhonixRun`, which
-  asserts the exact stdout, stderr and exit code of a whole run, for new tests. Tests that pin
-  ANTLR3 error-recovery artifacts are tagged `[Category("ErrorRecovery")]`. They're accepted
-  exceptions to the parser migration's byte-identical requirement
-  (`--filter TestCategory!=ErrorRecovery`).
+  behavior. Use `PhonixRun`, which asserts the exact stdout, stderr and exit code of a whole
+  run, for new tests. Tests that pin ANTLR3 error-recovery artifacts (still reproduced by
+  the Pidgin parser) are tagged `[Category("ErrorRecovery")]`; they may change when error
+  reporting is deliberately improved (`--filter TestCategory!=ErrorRecovery`).
 - A test that records a known bug or a manual error says so in a comment, citing the GitHub
   issue. When fixing the bug, update the test's expectation.
-- **Parser regeneration** (`Parser/generate.sh`, needs Java) is only needed after editing
-  `Phonix.g`. ANTLR 3.1.3 always prints a spurious `indirectDelegates ... NullPointerException`
-  internal error on modern JVMs; the script ignores it and checks the outputs instead.
-- **Parser trace mode** (old `make debug`): `Parser/generate.sh -debug`, then
-  `dotnet build -p:PhonixDebug=true`. Regenerate normally afterwards — don't commit the
-  debug parser.
 - **Release binaries** are self-contained, trimmed single files:
   `dotnet publish Core -c Release -r <rid>` or `make publish [RID=...]` → `dist/<rid>/`.
   Supported RIDs: `linux-x64`, `win-x64`, `osx-arm64`. Trimming is on, so if you add
   reflection-heavy code, check `make testpublish` (E2E against the published binary).
-- The `Makefile` holds only convenience wrappers (`build`, `test`, `publish`, `parser`) and
+- The `Makefile` holds only convenience wrappers (`build`, `test`, `publish`) and
   the texinfo `doc` targets.
 
 ## Conventions
@@ -113,7 +111,9 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
 - One public class per file; the filename matches the class. Tests mirror this layout.
 - `namespace Phonix` (core) / `Phonix.Parse` (parser) / `Phonix.TestE2E`.
 - The grammar builds the model inline via semantic actions — when changing language syntax,
-  the action code in `Phonix.g` and the factories in `Parser/Util.cs` usually change together.
+  the rules in `Parser/PhonixGrammar.cs` and the factories in `Parser/Util.cs` usually change
+  together. Each rule is commented with its definition in grammar notation; keep those
+  comments, and the `FollowedBy` sets, in step with the code.
 - Embedded resources in `Resx/` are the standard library. Every file there is embedded
   automatically under its bare file name (e.g. `std.features`), which is the name `import`
   and `GetManifestResourceStream` look up.

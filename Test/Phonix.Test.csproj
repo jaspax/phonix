@@ -13,10 +13,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../Core/Phonix.csproj" />
-    <!-- not transitive through the project reference; see Core/Phonix.csproj -->
-    <Reference Include="Antlr3.Runtime">
-      <HintPath>../lib/Antlr3.Runtime.dll</HintPath>
-    </Reference>
   </ItemGroup>
 
   <ItemGroup>

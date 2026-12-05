@@ -81,7 +81,7 @@ The single highest-leverage change; everything else builds on it.
   > **Done.** `PhonixWrapper` runs the `phonix` apphost copied into the E2E output dir by the
   project reference (override: `PHONIX_EXE`). 83/83 pass under `dotnet test`.
 
-## 3. Parser: ANTLR3 → modern parser  *(needs a decision — see below)*
+## 3. Parser: ANTLR3 → modern parser  *(draft: Pidgin port; an ANTLR4 port is being compared)*
 
 ANTLR3's C# target is abandoned and the current grammar is built with the 2009-era tool jar.
 > **🚦 Hard gate — zero behavioral change.** Whichever framework/model we pick, the migrated
@@ -111,6 +111,13 @@ where it's **mostly invisible to code-quality/analysis/refactoring tools**, and 
 analyzable C#. **On the table, not required** — can be adopted incrementally, or deferred,
 regardless of which framework we land on.
 
+> **Status (Pidgin draft, branch `parser-pidgin`):** the parser is ported to Pidgin, with no
+> Java, codegen or vendored binaries left. All 203 E2E tests pass unmodified, including the five
+> `ErrorRecovery` ones, as do the unit tests and the E2E suite against the trimmed published
+> binary. A differential fuzz run (several thousand randomly broken programs, mostly with
+> multiple errors, against the old ANTLR3 build) found no difference in stdout, stderr or
+> exit code.
+
 - [~] **3.1 Decide the framework (Axis A).** Options:
   - **ANTLR4** (the stated baseline). Maintained C# runtime (`Antlr4.Runtime.Standard` NuGet)
     with MSBuild codegen (`Antlr4BuildTasks`, which can fetch the Java tool at build time).
@@ -125,14 +132,27 @@ regardless of which framework we land on.
   - **Recommendation:** time-box a one-rule spike in each (e.g. `ruleDecl` + `matrix`), then
     commit. Pidgin leads on the editing/tooling pain and dropping Java; ANTLR4 is the safe
     baseline if we want to keep a formal grammar artifact.
+  > **Pidgin draft:** Pidgin 3.5 over a token stream from a small Pidgin lexer
+  (`Parser/PhonixLexer.cs`). Byte-identical error messages required reproducing ANTLR3's
+  error handling (per-rule catch, recovery to the union of the FOLLOW sets of the rules in
+  progress, LL(*) predictions that report errors at a later token), which Pidgin doesn't
+  provide. That lives in one file, `Parser/Recognizer.cs` (~400 lines), as a few custom
+  combinators; the grammar itself (`Parser/PhonixGrammar.cs`) is ordinary LINQ-style Pidgin.
 - [~] **3.2 Decide the parse-time model (Axis B), separately.** Inline-actions (minimal change)
   vs. **AST + visitor** (addresses the tooling/edit pain). Recommended as a deliberate, possibly
   incremental improvement — but scope it as optional so it can't block the Axis-A move. If
   chosen, the AST node types become the stable contract between parser and model construction.
-- [ ] **3.3 Port the grammar** to the chosen framework, preserving the model-construction logic
+  > **Pidgin draft: inline construction kept.** The model is still built during the parse,
+  because the pinned error output depends on it: after a semantic error, ANTLR3 abandoned
+  the current rule part way through, and the tokens it left unread produced further errors
+  (e.g. the `Unexpected '=>'` after `Feature 'nope' not found`). An AST pass couldn't
+  reproduce that without re-parsing. But the actions are now ordinary C# (lambdas and
+  methods in `PhonixGrammar.cs`, plus `Util`), visible to the compiler and IDE tools,
+  which was the pain point. Moving to an AST becomes easy once the error output may change.
+- [x] **3.3 Port the grammar** to the chosen framework, preserving the model-construction logic
   in `Parser/Util.cs` (it should survive largely intact regardless of choice — and becomes the
   body of the visitor if Axis B is taken).
-- [ ] **3.4 Preserve error reporting + `import` resolution** (`std.*` from embedded resources,
+- [x] **3.4 Preserve error reporting + `import` resolution** (`std.*` from embedded resources,
   recursive file imports) and the parse-begin/parse-end logging hooks in `PhonixParserExt.cs`.
 
 ## 4. Documentation tooling: off texinfo  *(needs a decision)*
