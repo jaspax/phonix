@@ -79,7 +79,11 @@ namespace Phonix
             }
             catch (FatalWarningException)
             {
-                Console.Error.WriteLine("Exiting due to errors");
+                // in quiet mode, the fatal warning itself is the only output
+                if (config == null || config.LogLevel >= Log.Level.Warning)
+                {
+                    Console.Error.WriteLine("Exiting due to errors");
+                }
                 rv = ExitCode.FatalWarning;
             }
             finally
@@ -233,10 +237,10 @@ namespace Phonix
                     "phonix [language-file] -i [input-file] -o [output-file]\n" +
                     "   -i, --input         specify the lexicon input file\n" +
                     "   -o, --output        specify the lexicon output file\n" +
-                    "   -q, --quiet         print only fatal errors\n" +
+                    "   -q, --quiet         print only fatal errors (with -w, the first warning)\n" +
                     "   -d, --debug         print debugging messages\n" +
                     "   -v, --verbose       print extra verbose messages (more than -d)\n" +
-                    "   -w, --warn-fatal    treat all warnings as fatal errors\n" +
+                    "   -w, --warn-fatal    exit on the first warning, as a fatal error\n" +
                     "   -h, --help          show this help message\n" +
                     "   --version           show the phonix version\n\n" +
                     "For documentation of the Phonix language, see " + ProjectUrl;

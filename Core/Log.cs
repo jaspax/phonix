@@ -33,7 +33,9 @@ namespace Phonix
 
         public void Start()
         {
-            if (LogLevel >= Level.Warning)
+            // Warnings must be raised when they're fatal (-w) even if they
+            // wouldn't otherwise be printed (-q).
+            if (LogLevel >= Level.Warning || ErrorLevel >= Level.Warning)
             {
                 _phono.FeatureSet.FeatureRedefined += this.LogFeatureRedefined;
                 _phono.SymbolSet.SymbolRedefined += this.LogSymbolRedefined;
@@ -88,11 +90,13 @@ namespace Phonix
         private void WriteLog(Level level, string format, params object[] args)
         {
             string message = String.Format(format, args);
-            if (this.LogLevel >= level)
+            bool fatal = this.ErrorLevel >= level;
+            // a fatal message is always printed, even when quiet
+            if (this.LogLevel >= level || fatal)
             {
                 Writer.WriteLine(message);
             }
-            if (this.ErrorLevel >= level)
+            if (fatal)
             {
                 throw new FatalWarningException(message);
             }
