@@ -75,7 +75,8 @@ The data flow for a run is:
 
 `Shell` is the entry point: `ParseArgs` (manual arg parsing, no library), the input loop, a
 crash handler (`Core/Crash.cs`) that writes `PhonixCrashReport.txt` on unhandled exceptions, and
-`Log.cs` for the debug/verbose output that makes rule application traceable.
+`Log.cs` for the debug/verbose output that makes rule application traceable, and
+`TraceWriter.cs` for the same trace as JSON Lines (`--trace-json`).
 
 ## Build, test, run
 

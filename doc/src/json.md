@@ -1,8 +1,8 @@
 # Machine-Readable Output
 
 Tools that work with Phonix files, such as programs that generate, score or compare
-phonologies, can get what Phonix makes of a file from Phonix itself, as JSON, instead of
-parsing the file themselves.
+phonologies, can get what Phonix makes of a file, and what its rules do to each word, from
+Phonix itself, as JSON, instead of parsing the file or the `-d` trace themselves.
 
 ## The compiled phonology: `--dump-json`
 
@@ -89,8 +89,7 @@ in `files`, and the line on which the declaration begins.
 The features in effect, in the order they were declared: `name`, `type` (`binary`,
 `unary`, `scalar` or `node`), and for a scalar feature its `min` and `max` (`max` is
 `null` if there's none), and for a node feature its `children`, by name. A feature
-declared again with the same type keeps its first declaration; with another type, it's
-replaced (see [Features](language/features.md)).
+declared again keeps its first declaration (see [Features](language/features.md)).
 
 ### Symbols
 
@@ -169,3 +168,85 @@ and its `value`, or, for a scalar comparison or arithmetic, its `op` and `value`
 A feature value group or a symbol in a matrix (`[V]`, `(a)`) is replaced by its values,
 each marked with the `group` or `symbol` it came from, e.g. `{"feature": "cons", "value":
 "-", "group": "V"}`.
+
+## The rule-application trace: `--trace-json`
+
+```text
+phonix phonix-file -i lexicon --trace-json trace.jsonl
+```
+
+runs Phonix as usual, and also writes what happens to each word to the file named, as
+[JSON Lines](https://jsonlines.org/): one JSON object per line, each an *event*. The
+output is the same as without `--trace-json`. If the *phonix-file* has errors, the trace
+file is left empty. The trace file can't be the *phonix-file*, the lexicon or the `-o`
+file.
+
+For example, with this file:
+
+```text
+feature cons
+feature vc
+symbol a [-cons]
+symbol t [+cons -vc]
+symbol d [+cons +vc]
+rule voice t => d / a _ a
+```
+
+and the lexicon
+
+```text
+ata
+ax
+```
+
+the trace is (each event is one line in the file):
+
+```json
+{"event":"begin","schemaVersion":1,"phonixVersion":"0.9"}
+{"word":0,"event":"input","text":"ata","segments":[{"symbol":"a","features":{"cons":"-"}},{"symbol":"t","features":{"cons":"+","vc":"-"}},{"symbol":"a","features":{"cons":"-"}}]}
+{"word":0,"event":"applied","rule":"voice","ruleIndex":0,"file":"voice.phonix","line":6,
+ "changed":{"start":1,"beforeEnd":2,"afterEnd":2},
+ "before":[{"symbol":"a","features":{"cons":"-"}},{"symbol":"t","features":{"cons":"+","vc":"-"}},{"symbol":"a","features":{"cons":"-"}}],
+ "after":[{"symbol":"a","features":{"cons":"-"}},{"symbol":"d","features":{"cons":"+","vc":"+"}},{"symbol":"a","features":{"cons":"-"}}]}
+{"word":0,"event":"output","text":"ada","segments":[{"symbol":"a","features":{"cons":"-"}},{"symbol":"d","features":{"cons":"+","vc":"+"}},{"symbol":"a","features":{"cons":"-"}}]}
+{"word":1,"event":"error","text":"ax","message":"Couldn't find symbol to match 'x'"}
+```
+
+### Events
+
+The first line is a `begin` event, with the `schemaVersion` of this format (now 1; it
+changes as for `--dump-json`) and the `phonixVersion`. Every other event has the `word` it
+belongs to, the word's line in the lexicon counting from 0, and an `event`:
+
+- `input`: the word as read: its `text` and its `segments`.
+- `error`: the word couldn't be read: its `text` and the error `message`. There are no
+  other events for that word, and its output line is blank.
+- `applied`: a rule applied to the word. There's one for every place the rule applied,
+  including those of persistent rules, in the order they happened. It has the `rule`'s
+  name; its `ruleIndex`, its index in the `rules` of `--dump-json`; the `file` and `line`
+  where it's declared; the whole word `before` and `after`, as `segments`; and what
+  `changed` (below).
+- `syllabified`: a syllable declaration divided the word into syllables, or removed the
+  syllables it had because it found none (then `syllables` is empty). It has the
+  `rule` (`syllabify`), `ruleIndex`, `file` and `line`, as for `applied`, and the
+  `syllables`, in order, each with the `onset`, `nucleus` and `coda`, as lists of the
+  indexes of their segments in the word as of the last event. A segment in no syllable is
+  in none of the lists. Syllabifying changes no segment, so there's no `before` or
+  `after`.
+- `output`: the word as written out: its `text` and its `segments`.
+
+### Segments
+
+A list of segments is the whole word, each segment an object with its `symbol`, as it
+would be written out, and its `features`, as in `--dump-json`. A segment that no symbol
+matches has `"symbol": null`; it's written out as its features, and Phonix prints an
+error to the standard error stream.
+
+### What changed
+
+`changed` gives the span of the word that a rule application changed: segments `start` up
+to (not including) `beforeEnd` of `before` became segments `start` up to `afterEnd` of
+`after`; the segments before and after the span are unchanged. The span is as small as it
+can be, and when a rule deletes one of two identical segments, it's the one that was
+deleted. When an application changed nothing (`a => a`), the span is empty, with all three
+the same.

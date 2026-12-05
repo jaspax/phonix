@@ -83,6 +83,17 @@ namespace Phonix
 
         public Symbol Spell(FeatureMatrix matrix)
         {
+            var sym = TrySpell(matrix);
+            if (sym == null)
+            {
+                throw new SpellingException("Unable to match any symbol to " + matrix);
+            }
+            return sym;
+        }
+
+        // Like Spell(), but returns null if no symbol matches
+        public Symbol TrySpell(FeatureMatrix matrix)
+        {
             Symbol sym;
             if (_symbolCache.TryGetValue(matrix, out sym))
             {
@@ -92,10 +103,6 @@ namespace Phonix
             {
                 sym = SpellWithDiacritics(matrix);
                 _spellingCache[matrix] = sym;
-            }
-            if (sym == null)
-            {
-                throw new SpellingException("Unable to match any symbol to " + matrix);
             }
             return sym;
         }

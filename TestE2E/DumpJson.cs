@@ -36,13 +36,6 @@ namespace Phonix.TestE2E
             return JsonNode.Parse(run.Stdout);
         }
 
-        private static void AssertJson(string expected, JsonNode actual)
-        {
-            var expectedNode = JsonNode.Parse(expected);
-            Assert.That(JsonNode.DeepEquals(expectedNode, actual), Is.True,
-                "expected\n" + expectedNode.ToJsonString() + "\nbut was\n" + actual.ToJsonString());
-        }
-
         [Test]
         public void FilesAndVersions()
         {
@@ -54,7 +47,7 @@ namespace Phonix.TestE2E
 
             Assert.That((int) dump["schemaVersion"], Is.EqualTo(1));
             Assert.That((string) dump["phonixVersion"], Is.Not.Empty);
-            AssertJson($$"""
+            JsonAssert.Equal($$"""
                 [
                     {"path": {{JsonValue.Create(run.PhonixFile).ToJsonString()}}, "imports": ["tone.phonix", "std.features"]},
                     {"path": "tone.phonix", "imports": []},
@@ -70,7 +63,7 @@ namespace Phonix.TestE2E
             run.WriteFile("a.phonix", "import b.phonix\n");
             run.WriteFile("b.phonix", "feature f\n");
             run.Run("import a.phonix\nimport a.phonix\n", "", "--dump-json");
-            AssertJson($$"""
+            JsonAssert.Equal($$"""
                 [
                     {"path": {{JsonValue.Create(run.PhonixFile).ToJsonString()}}, "imports": ["a.phonix", "a.phonix"]},
                     {"path": "a.phonix", "imports": ["b.phonix"]},
@@ -83,7 +76,7 @@ namespace Phonix.TestE2E
         public void Features()
         {
             var features = Dump("import inv.phonix\n")["features"];
-            AssertJson("""
+            JsonAssert.Equal("""
                 [
                     {"name": "cons", "type": "binary", "file": "inv.phonix", "line": 1},
                     {"name": "syll", "type": "binary", "file": "inv.phonix", "line": 2},
@@ -100,7 +93,7 @@ namespace Phonix.TestE2E
         public void Symbols()
         {
             var symbols = Dump("import inv.phonix\nsymbol e [-cons +syll tone=2]\n")["symbols"];
-            AssertJson("""
+            JsonAssert.Equal("""
                 [
                     {"symbol": "a", "diacritic": false, "features": {"cons": "-", "syll": "+", "tone": 1}, "file": "inv.phonix", "line": 8},
                     {"symbol": "t", "diacritic": false, "features": {"cons": "+", "syll": "-", "vc": "-"}, "file": "inv.phonix", "line": 9},
@@ -108,19 +101,19 @@ namespace Phonix.TestE2E
                     {"symbol": "e", "diacritic": false, "features": {"cons": "-", "syll": "+", "tone": 2}, "file": "test.phonix", "line": 2},
                     {"symbol": "~", "diacritic": true, "features": {"nas": "present"}, "file": "inv.phonix", "line": 11}
                 ]
-                """, FileNames(symbols));
+                """, JsonAssert.FileNames(symbols));
         }
 
         [Test]
         public void FeatureValueGroups()
         {
             var groups = Dump("import inv.phonix\nfeature [V] [-cons +syll]\n")["featureValueGroups"];
-            AssertJson("""
+            JsonAssert.Equal("""
                 [
                     {"name": "V", "file": "test.phonix", "line": 2, "written": "[-cons +syll]",
                      "elements": [{"feature": "cons", "value": "-"}, {"feature": "syll", "value": "+"}]}
                 ]
-                """, FileNames(groups));
+                """, JsonAssert.FileNames(groups));
         }
 
         [Test]
@@ -132,7 +125,7 @@ namespace Phonix.TestE2E
                 rule r1 (direction=right-to-left applicationRate=0.5 filter=a)
                     [[V] tone<3] => [tone=+1] / ([+cons])* _ (t)+ // $ (d) _ $
                 """)["rules"];
-            AssertJson("""
+            JsonAssert.Equal("""
                 [{
                     "index": 0, "kind": "rule", "name": "r1", "file": "test.phonix", "line": 3,
                     "written": "rule r1 (direction=right-to-left applicationRate=0.5 filter=a)\n    [[V] tone<3] => [tone=+1] / ([+cons])* _ (t)+ // $ (d) _ $",
@@ -164,7 +157,7 @@ namespace Phonix.TestE2E
                         "rightBoundary": true
                     }
                 }]
-                """, FileNames(rules));
+                """, JsonAssert.FileNames(rules));
         }
 
         [Test]
@@ -174,10 +167,10 @@ namespace Phonix.TestE2E
                 import inv.phonix
                 rule r * => [(t) $vc len=-1] / [$vc] _ [<*coda> <onset> Lar *nas tone>=2 tone<>1 tone<=3 tone>1 tone=2]
                 """)["rules"][0];
-            AssertJson("""
+            JsonAssert.Equal("""
                 [{"type": "null"}]
                 """, rule["match"]);
-            AssertJson("""
+            JsonAssert.Equal("""
                 [{"type": "matrix", "written": "[(t) $vc len=-1]", "elements": [
                     {"feature": "cons", "value": "+", "symbol": "t"},
                     {"feature": "syll", "value": "-", "symbol": "t"},
@@ -185,7 +178,7 @@ namespace Phonix.TestE2E
                     {"feature": "vc", "value": "$"},
                     {"feature": "len", "op": "-", "value": 1}]}]
                 """, rule["action"]);
-            AssertJson("""
+            JsonAssert.Equal("""
                 [
                     {"tier": "coda", "value": null},
                     {"tier": "onset", "value": "present"},
@@ -204,13 +197,13 @@ namespace Phonix.TestE2E
         public void SymbolStringsAreATermPerSymbol()
         {
             var rule = Dump("import inv.phonix\nrule r ta~ => d a\n")["rules"][0];
-            AssertJson("""
+            JsonAssert.Equal("""
                 [
                     {"type": "symbol", "written": "t", "features": {"cons": "+", "syll": "-", "vc": "-"}},
                     {"type": "symbol", "written": "a~", "features": {"cons": "-", "syll": "+", "tone": 1, "nas": "present"}}
                 ]
                 """, rule["match"]);
-            AssertJson("""
+            JsonAssert.Equal("""
                 [
                     {"type": "symbol", "written": "d", "features": {"cons": "+", "syll": "-", "vc": "+"}},
                     {"type": "symbol", "written": "a", "features": {"cons": "-", "syll": "+", "tone": 1}}
@@ -254,7 +247,7 @@ namespace Phonix.TestE2E
                 import inv.phonix
                 syllable (onsetRequired nucleusPreference=left persist) onset [+cons] (t) onset d nucleus [+syll] coda [+cons]
                 """)["rules"][0];
-            AssertJson("""
+            JsonAssert.Equal("""
                 {
                     "index": 0, "kind": "syllable", "name": "syllabify", "file": "test.phonix", "line": 2,
                     "written": "syllable (onsetRequired nucleusPreference=left persist) onset [+cons] (t) onset d nucleus [+syll] coda [+cons]",
@@ -267,7 +260,7 @@ namespace Phonix.TestE2E
                     "nuclei": [[{"type": "matrix", "written": "[+syll]", "elements": [{"feature": "syll", "value": "+"}]}]],
                     "codas": [[{"type": "matrix", "written": "[+cons]", "elements": [{"feature": "cons", "value": "+"}]}]]
                 }
-                """, FileNames(rule));
+                """, JsonAssert.FileNames(rule));
         }
 
         [Test]
@@ -308,35 +301,6 @@ namespace Phonix.TestE2E
             Assert.That(rules.Count, Is.EqualTo(26));
             Assert.That((string) rules[0]["name"], Is.EqualTo("make-semivowels"));
             Assert.That((string) rules[25]["name"], Is.EqualTo("drop-central-vocoids"));
-        }
-
-        // The run's own file is written with its full path: replace it with
-        // its name, so that expectations needn't know the temp directory.
-        private static JsonNode FileNames(JsonNode node)
-        {
-            switch (node)
-            {
-                case JsonObject obj:
-                    foreach (var key in obj.Select(p => p.Key).ToList())
-                    {
-                        if (key == "file")
-                        {
-                            obj[key] = System.IO.Path.GetFileName((string) obj[key]);
-                        }
-                        else
-                        {
-                            FileNames(obj[key]);
-                        }
-                    }
-                    break;
-                case JsonArray array:
-                    foreach (var item in array)
-                    {
-                        FileNames(item);
-                    }
-                    break;
-            }
-            return node;
         }
     }
 }
