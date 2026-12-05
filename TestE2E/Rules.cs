@@ -290,6 +290,32 @@ namespace Phonix.TestE2E
         }
 
         [Test]
+        public void FilterWithSymbol()
+        {
+            // the manual allows a symbol as the filter; this crashed before #4 was fixed
+            Std("rule vh (filter=a) [] => e / _ a", "kaka\nkata\n").ExpectOutput("keka\nketa\n");
+        }
+
+        [Test]
+        public void FilterWithUndefinedSymbol()
+        {
+            Std("rule vh (filter=\"*\") [] => e / _ a", "").ExpectParseErrors("3: Couldn't find symbol to match '*'");
+        }
+
+        [Test]
+        public void FilterWithMultipleSymbols()
+        {
+            Std("rule vh (filter=ab) [] => e / _ a", "")
+                .ExpectParseErrors("3: Symbol string (ab) has multiple segments where only one segment is allowed");
+        }
+
+        [Test]
+        public void FilterWithoutValue()
+        {
+            Std("rule vh (filter) [] => e / _ a", "").ExpectParseErrors("3: Invalid value for filter: <empty>");
+        }
+
+        [Test]
         public void MultipleRuleParameters()
         {
             Std("rule leftward-example (direction=right-to-left filter=[+cons]) s => z", "sas\n")

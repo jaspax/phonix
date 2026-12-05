@@ -179,7 +179,7 @@ namespace Phonix.Parse
             return context.Left.Count(seg => !(seg is WordBoundary));
         }
 
-        public static void MakeAndAddRule(string name, IEnumerable<IRuleSegment> action, RuleContext context, RuleContext excluded, ParamList plist, RuleSet ruleSet)
+        public static void MakeAndAddRule(string name, IEnumerable<IRuleSegment> action, RuleContext context, RuleContext excluded, ParamList plist, RuleSet ruleSet, SymbolSet symbolSet)
         {
             var contextSegs = new List<IRuleSegment>();
             var excludedSegs = new List<IRuleSegment>();
@@ -237,8 +237,7 @@ namespace Phonix.Parse
                     switch (key)
                     {
                         case "filter":
-                            Debug.Assert(val is FeatureMatrix);
-                            rule.Filter = new MatrixMatcher(val as FeatureMatrix);
+                            rule.Filter = new MatrixMatcher(MakeFilterMatrix(val, symbolSet));
                             break;
 
                         case "direction":
@@ -301,6 +300,27 @@ namespace Phonix.Parse
             else
             {
                 ruleSet.Add(rule);
+            }
+        }
+
+        // A rule filter may be given as a feature matrix or as a single symbol
+        private static FeatureMatrix MakeFilterMatrix(object val, SymbolSet symbolSet)
+        {
+            switch (val)
+            {
+                case FeatureMatrix fm:
+                    return fm;
+
+                case string str:
+                    var symbols = symbolSet.SplitSymbols(str);
+                    if (symbols.Count != 1)
+                    {
+                        throw new InvalidMultipleSymbolException(str);
+                    }
+                    return symbols[0].FeatureMatrix;
+
+                default:
+                    throw new InvalidParameterValueException("filter", "<empty>");
             }
         }
 

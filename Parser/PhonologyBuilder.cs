@@ -143,7 +143,7 @@ namespace Phonix.Parse
             var body = Get<RuleBody>(ctx.ruleBody());
             if (ctx.exception == null && body != null)
             {
-                Run(() => Util.MakeAndAddRule(Get<string>(ctx.str()), body.Action, body.Context, body.Excluded, Get<ParamList>(ctx.paramList()), _phono.RuleSet));
+                Run(() => Util.MakeAndAddRule(Get<string>(ctx.str()), body.Action, body.Context, body.Excluded, Get<ParamList>(ctx.paramList()), _phono.RuleSet, _phono.SymbolSet));
             }
         }
 
