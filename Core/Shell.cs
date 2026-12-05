@@ -235,8 +235,8 @@ namespace Phonix
             {
                 string msg = 
                     "phonix [language-file] -i [input-file] -o [output-file]\n" +
-                    "   -i, --input         specify the lexicon input file\n" +
-                    "   -o, --output        specify the lexicon output file\n" +
+                    "   -i, --in            specify the lexicon input file\n" +
+                    "   -o, --out           specify the lexicon output file\n" +
                     "   -q, --quiet         print only fatal errors (with -w, the first warning)\n" +
                     "   -d, --debug         print debugging messages\n" +
                     "   -v, --verbose       print extra verbose messages (more than -d)\n" +

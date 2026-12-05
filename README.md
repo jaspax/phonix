@@ -32,7 +32,7 @@ Phonix supports all of the following features and more:
 * A debugging mode that shows you exactly what your sound changes are doing
 
 The Phonix interpreter is a command-line program designed for easy interoperability with
-other common scripting tools. You invoke in on the command line like this:
+other common scripting tools. You invoke it on the command line like this:
 
     phonix language.phonix -i input_wordlist.txt -o output_wordlist.txt
 
@@ -52,8 +52,9 @@ Download the file for your platform from the
 | Windows (x64) | `phonix-win-x64.exe` |
 | macOS (Apple Silicon) | `phonix-osx-arm64` |
 
-On Linux and macOS, make the file executable after downloading:
+On Linux and macOS, rename the file to `phonix` and make it executable:
 
+    mv phonix-linux-x64 phonix    # or phonix-osx-arm64
     chmod +x phonix
 
 **macOS:** the binary isn't signed by Apple, so the first time you run it macOS will

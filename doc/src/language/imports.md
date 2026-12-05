@@ -13,7 +13,7 @@ import filename
 
 The filename given to the import command follows the same rules as other Phonix strings,
 which means that you need to quote it if it contains certain characters that have special
-meaning for Phonix. For details, See [Strings](strings.md). Examples:
+meaning for Phonix. For details, see [Strings](strings.md). Examples:
 
 ```text
 import other-phonology.phonix
@@ -38,7 +38,7 @@ describe these resources.
 ## `std.features`
 
 The standard feature set contains the commonly used features that you probably learned
-about in your introductory Phonology class. You include the standard feature set by
+about in your introductory phonology class. You include the standard feature set by
 writing `import std.features`. All of the features in the standard set are binary features
 given in their abbreviated forms. The features are gathered into a feature tree following
 this naming convention: leaf features are written in lower case, node features are written
@@ -82,7 +82,7 @@ The `std.features` file itself looks like this:
 
 ## `std.symbols`
 
-The standard symbol set contains over 100 phonetic symbols that you can use for input and
+The standard symbol set contains over 80 phonetic symbols that you can use for input and
 output. In order to use the standard symbol set, you have to first import the standard
 feature set `std.features`, since the standard symbols depend on the features defined in
 that set. You include the standard symbols by writing `import std.symbols`. The standard

@@ -42,10 +42,17 @@ namespace Phonix.TestE2E
         }
 
         [Test]
-        public void ManualCoalescenceExampleAsWritten()
+        public void CoalescenceExample()
         {
-            // Manual error #8: the `sk => S*` example does not parse: `S*` lexes as a
-            // single symbol string, and there is no symbol '*'. It works as `S *`.
+            // manual §"Inserting and deleting": two segments become one by deleting one
+            PhonixRun.Program(PhonixRun.StdImports + "rule sk-coalescence sk => S *\n", "aska\n")
+                .ExpectOutput("aSa\n");
+        }
+
+        [Test]
+        public void CoalescenceWithoutSpaceBeforeDeletion()
+        {
+            // the manual notes that `S*` without a space is read as one symbol string
             PhonixRun.Program(PhonixRun.StdImports + "rule c sk => S*\n", "")
                 .ExpectParseErrors(
                     "3: Couldn't find symbol to match '*'");
@@ -97,11 +104,48 @@ namespace Phonix.TestE2E
         [Test]
         public void UnspellableOutput()
         {
-            // Manual error #8: it says unspellable segments are written as "[?]"; in fact
-            // the full feature matrix is written, with a warning.
+            // manual §"Basic symbols": an unspellable segment is written as its
+            // feature matrix, with a warning
             PhonixRun.Program(PhonixRun.StdImports + "rule r a => [+cons +syll +nas +lat]\n", "ba\n").Expect(0,
                 "b[-bk +cons -fr -hi +lat +lo +nas +son +str +syll]\n",
                 "Unable to match any symbol to [-bk +cons -fr -hi +lat +lo +nas +son +str +syll]\n");
+        }
+
+        // the manual's §"Symbol Macros" example
+        private const string SymbolMacroInventory = """
+            feature cons
+            feature son
+            feature syll
+            feature hi
+            feature lo
+            feature fr
+            feature bk
+            feature stress
+            symbol a    [-cons +son +syll -hi +lo -fr +bk]
+            symbol e    [-cons +son +syll -hi -lo +fr -bk]
+            symbol "'" (diacritic) [+stress]
+
+            """;
+
+        [Test]
+        public void SymbolMatchesStrictly()
+        {
+            PhonixRun.Program(SymbolMacroInventory + "rule match-strictly a => e\n", "a\na'\n")
+                .ExpectOutput("e\na'\n");
+        }
+
+        [Test]
+        public void SymbolMacroMatchesWithDiacritics()
+        {
+            PhonixRun.Program(SymbolMacroInventory + "rule match-with-macros [(a)] => [(e)]\n", "a\na'\n")
+                .ExpectOutput("e\ne'\n");
+        }
+
+        [Test]
+        public void SymbolMacroCombinedWithFeatureValues()
+        {
+            PhonixRun.Program(SymbolMacroInventory + "rule match-with-stress [(a) +stress] => [(e)]\n", "a\na'\n")
+                .ExpectOutput("a\ne'\n");
         }
 
         [Test]

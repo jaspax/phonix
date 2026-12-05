@@ -10,9 +10,9 @@ The `syllable` declaration is used to describe the valid templates that are used
 syllabification. The form of the syllable template is:
 
 ```text
-syllable 
-    onset onset-segments 
-    nucleus nucleus-segments 
+syllable
+    onset onset-segments
+    nucleus nucleus-segments
     coda coda-segments
 ```
 
@@ -28,9 +28,9 @@ syllable onset [+cons] nucleus [-cons +son] coda [+son]
 This allows any `[+cons]` segment in syllable onsets, any `[-cons +son]` segment as a
 nucleus, and only `[+son]` segments as the coda. This creates (C)V(C) syllables, since
 onsets and codas are optional by default. Onset clusters and coda clusters are not allowed
-by this template, since only one segment is allowed in the onset.
+by this template, since only one segment is allowed in the onset and in the coda.
 
-If we wanted to allow an optional liquid to follow a stop in the onset cluster, we can
+If we want to allow an optional liquid to follow a stop in the onset cluster, we can
 rewrite the syllable template this way:
 
 ```text
@@ -98,7 +98,7 @@ rules, apply only once, and apply in the order that they are declared. This mean
 If you use the `-d` or `--debug` flags to `phonix`, then when a syllable rule applies, the
 new syllabification of the word is printed. Every syllable is written inside angle
 brackets (`<>`), with a double colon (`::`) between the onset and the nucleus, and a
-single colon (`:`) between the nucleus and the coda. For example, the syllabification of
+single colon (`:`) between the nucleus and the coda. For example, the syllabification of a
 hypothetical word like `abarno` with a (C)V(C) template is presented as:
 
 ```text
@@ -110,14 +110,14 @@ The spacing is used to avoid confusing the syllable separators with the colon sy
 ## Syllable parameters
 
 Syllable parameters affect the way that the syllable template is evaluated and the
-syllable rule is applied. Syllable parameters appear in parenthesis directly immediately
-after `syllable`, e.g.:
+syllable rule is applied. Syllable parameters appear in parentheses immediately after
+`syllable`, e.g.:
 
 ```text
-syllable (parameter-list) 
-    onset onset-segments 
-    nucleus nucleus-segments 
-    coda coda-segments 
+syllable (parameter-list)
+    onset onset-segments
+    nucleus nucleus-segments
+    coda coda-segments
 ```
 
 ### `onsetRequired` and `codaRequired`
@@ -149,7 +149,7 @@ syllable (onsetRequired)
 
 Given the input `alona`, this syllabifies `a <l :: o> <n :: a>`, leaving the initial `a`
 unsyllabified, since no onset can be found for that nucleus. Only the latter two syllables
-are constructed, since only those syllables can onsets as required.
+are constructed, since only those syllables can have onsets as required.
 
 Likewise, we can require both onsets and codas:
 
@@ -216,7 +216,7 @@ possible, creating `<b :: u : i>` (\[buj\]) as the syllabification of `bui`.
 
 ### `persist`
 
-The `persist` parameter has the same affect as the `persist` parameter on rule
+The `persist` parameter has the same effect as the `persist` parameter on rule
 declarations: it causes the syllabification rule to apply after every other rule, ensuring
 that words are automatically resyllabified after every change.
 
@@ -225,8 +225,8 @@ that words are automatically resyllabified after every change.
 To write a rule that is triggered by a particular syllable position, you can include the
 syllable position inside angle brackets (`<>`) inside a feature matrix, as if it were a
 special feature value. The recognized syllable features are `<syllable>`, `<onset>`,
-`<nucleus>`, and `<coda>`. For example, the following rule devoices non-sonorant
-obstruents in coda positions:
+`<nucleus>`, and `<coda>`. For example, the following rule devoices obstruents in
+coda positions:
 
 ```text
 rule coda-devoice
@@ -242,14 +242,14 @@ rule nucleus-syllabic
 ```
 
 The syllable features `<onset>`, `<nucleus>`, and `<coda>` work exactly as expected,
-matching any segment which is assigned to the onset, nucleus, and coda portions of the
+matching any segment that is assigned to the onset, nucleus, and coda portions of the
 syllable, respectively. The `<syllable>` feature matches any segment that has been
 assigned to any syllable, and fails to match only when the segment in question is
 unsyllabified.
 
 There are also features that match segments *not* in a particular syllable portion, marked
 with an asterisk (`*`) inside the angle brackets, as with null feature values: `<*onset>`,
-`<*nucleus>`, `<*coda>`, and `<*syllable>`. The following rule deletes segments which
+`<*nucleus>`, `<*coda>`, and `<*syllable>`. The following rule deletes segments that
 could not be assigned to any syllable:
 
 ```text

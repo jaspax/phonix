@@ -35,11 +35,11 @@ foo
 foo-bar
 foo+
 bar?
-!   
+!
 b*a*z
-blu" 
-"+++" 
-'_'    
+blu"
+"+++"
+'_'
 '"'
 ```
 
@@ -49,6 +49,6 @@ symbols:
 ```text
 -foo        # looks like a feature value
 _foo        # ambiguous in rule context
-foo()       # cannot use parentheses
+fo(o        # cannot use parentheses
 foo$        # cannot use dollar sign
 ```
