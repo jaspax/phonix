@@ -96,9 +96,21 @@ namespace Phonix.TestE2E
         [Test]
         public void UnknownInputSymbol()
         {
-            // the offending word is skipped; later words are still processed
-            PhonixRun.Program(PhonixRun.StdImports, "a%a\nb\n").Expect(0, "b\n",
+            // the offending word gives a blank output line, keeping output lines
+            // aligned with input lines; later words are still processed
+            PhonixRun.Program(PhonixRun.StdImports, "a%a\nb\n").Expect(0, "\nb\n",
                 "Couldn't find symbol to match '%a'\n");
+        }
+
+        [Test]
+        public void UnreadableWordsKeepOutputAlignedWithInput()
+        {
+            // one output line per input line, wherever the unreadable words are
+            PhonixRun.Program(PhonixRun.StdImports + "rule r a => e\n", "a b\na\n\nb%\nba\nq%\n").Expect(0,
+                "\ne\n\n\nbe\n\n",
+                "Couldn't find symbol to match ' b'\n" +
+                "Couldn't find symbol to match '%'\n" +
+                "Couldn't find symbol to match '%'\n");
         }
 
         [Test]
@@ -161,7 +173,7 @@ namespace Phonix.TestE2E
         public void DiacriticWithoutBaseSymbol()
         {
             PhonixRun.Program(PhonixRun.StdImports + "import std.symbols.diacritics\n", "~a\na~\n")
-                .Expect(0, "a~\n", "Couldn't find symbol to match '~a'\n");
+                .Expect(0, "\na~\n", "Couldn't find symbol to match '~a'\n");
         }
 
         [Test]

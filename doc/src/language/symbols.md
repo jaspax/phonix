@@ -35,9 +35,9 @@ Having this symbol declaration does three things:
     `s` in Phonix output.
 
 Every character you use in your [lexicon file](../usage.md#the-lexicon) must be defined
-as a symbol. If a word
-contains a character that isn’t, Phonix prints an error message naming the characters it
-couldn’t match, skips that word, and goes on to the next one. If your rules result in an
+as a symbol. If a word contains a character that isn’t, Phonix prints an error message
+naming the characters it couldn’t match, writes a blank line in place of that word, and
+goes on to the next one. If your rules result in an
 output feature matrix for which there is no symbol, Phonix prints a warning and writes the
 feature matrix itself in place of a symbol. For example, with the standard features and
 symbols, a rule that nasalizes /a/ turns `ta` into:
@@ -92,8 +92,8 @@ Diacritics differ from basic symbols in several ways:
 
 2.  Diacritics must follow a base symbol in your input. If /s/ is a base symbol and /~/ is
     a diacritic, then `s` is a valid input string, as is `s~`. However, `~` and `~s` are
-    not valid input strings. Phonix prints an error and skips any word containing such a
-    string.
+    not valid input strings. Phonix prints an error and writes a blank line in place of
+    any word containing such a string.
 
 3.  When representing the output of your rules with symbols, Phonix will first look for a
     base symbol that matches the output feature matrix. It then adds diacritics as

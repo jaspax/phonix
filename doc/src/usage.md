@@ -64,15 +64,18 @@ Prints the version of Phonix.
 The lexicon is plain text with **one word per line**. Each word is written with the
 symbols your Phonix file defines, exactly as you would write them in a rule, with no spaces
 or other separators between the symbols. Phonix writes its output in the same format: one
-word per line, in the same order as the input, spelled with the same symbols.
+word per line, in the same order as the input, spelled with the same symbols. There is
+always exactly one output line for each input line, so line *N* of the output is the
+result for line *N* of the input.
 
 Some details:
 
 - A blank line in the input gives a blank line in the output.
 - A word can't contain a space or any character that isn't part of a symbol. If a line
   can't be read as a sequence of symbols, Phonix prints an error such as
-  `Couldn’t find symbol to match ' pa'` to the standard error stream and leaves that
-  word out of the output, so the output then has one line fewer than the input.
+  `Couldn’t find symbol to match ' pa'` to the standard error stream and writes a blank
+  line in its place, then carries on with the next word. For example, given the input
+  lines `apa`, `a pa` and `asa`, the output lines are `aba`, an empty line, and `aza`.
 - Both Unix (`\n`) and Windows (`\r\n`) line endings are accepted.
 
 The examples below use this Phonix file, `voicing.phonix`, which voices obstruents
