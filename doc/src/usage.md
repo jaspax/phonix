@@ -58,6 +58,11 @@ Prints the phonology that Phonix compiled from the *phonix-file* and its imports
 for tools that work with Phonix files, then exits without reading a lexicon. It's written
 to the `-o` file if one is given. See [Machine-Readable Output](json.md).
 
+`--trace-json` *file*  
+Writes each word as read, each rule that changed it, and each word as written out to
+*file*, as JSON Lines, for tools that work with Phonix's results. The output is the same as
+without it. See [Machine-Readable Output](json.md).
+
 `-h`; `--help`  
 Prints a summary of the command-line options.
 

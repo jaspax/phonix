@@ -32,6 +32,7 @@ namespace Phonix
             public TextWriter Writer = Console.Out;
             public string OutFile;
             public bool DumpJson;
+            public Stream TraceStream;
             public Log.Level LogLevel = Log.Level.Warning;
             public Log.Level WarningLevel = Log.Level.Error;
         }
@@ -67,6 +68,17 @@ namespace Phonix
                     parser.Listing = listing;
                     parser.Parse(phono);
                     WriteJson(config, listing.Write);
+                }
+                else if (config.TraceStream != null)
+                {
+                    var listing = new PhonologyListing(phono);
+                    parser.Listing = listing;
+                    parser.Parse(phono);
+                    using (var trace = new TraceWriter(config.TraceStream, phono, listing))
+                    {
+                        config.TraceStream = null;
+                        InputLoop(phono, config.Reader, config.Writer, Console.Error, trace);
+                    }
                 }
                 else
                 {
@@ -108,6 +120,7 @@ namespace Phonix
                 {
                     config.Reader.Close();
                     config.Writer.Close();
+                    config.TraceStream?.Close();
                 }
             }
 
@@ -135,10 +148,10 @@ namespace Phonix
             }
         }
 
-        public static void InputLoop(Phonology phono, TextReader reader, TextWriter writer, TextWriter err)
+        internal static void InputLoop(Phonology phono, TextReader reader, TextWriter writer, TextWriter err, TraceWriter trace = null)
         {
             string line;
-            while ((line = reader.ReadLine()) != null)
+            for (int index = 0; (line = reader.ReadLine()) != null; index++)
             {
                 _inputBuffer.AppendLine(line);
 
@@ -153,11 +166,15 @@ namespace Phonix
                     // line N always corresponds to input line N
                     err.WriteLine(ex.Message);
                     writer.WriteLine();
+                    trace?.Error(index, line, ex.Message);
                     continue;
                 }
+                trace?.Input(index, line, word);
                 phono.RuleSet.ApplyAll(word);
 
-                writer.WriteLine(SafeMakeString(phono, word, err));
+                var output = SafeMakeString(phono, word, err);
+                writer.WriteLine(output);
+                trace?.Output(output, word);
             }
         }
 
@@ -240,6 +257,24 @@ namespace Phonix
                             rv.DumpJson = true;
                             break;
 
+                        case "--trace-json":
+                        {
+                            if (++i >= args.Length)
+                            {
+                                throw new ArgumentException("Argument required for " + arg);
+                            }
+                            string file = args[i];
+                            try
+                            {
+                                rv.TraceStream = File.Create(file);
+                            }
+                            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                            {
+                                throw new ArgumentException(String.Format("Could not create '{0}': {1}", file, ex.Message), ex);
+                            }
+                            break;
+                        }
+
                         case "-h":
                         case "--help":
                             /* Using an exception here is effective, but kind of gross */
@@ -264,6 +299,10 @@ namespace Phonix
             {
                 throw new ArgumentException("You must give the name of a Phonix file");
             }
+            if (rv.DumpJson && rv.TraceStream != null)
+            {
+                throw new ArgumentException("--dump-json reads no words, so it can't be combined with --trace-json");
+            }
 
             return rv;
         }
@@ -283,6 +322,7 @@ namespace Phonix
                     "   -v, --verbose       print extra verbose messages (more than -d)\n" +
                     "   -w, --warn-fatal    exit on the first warning, as a fatal error\n" +
                     "   --dump-json         print the compiled phonology as JSON, and exit\n" +
+                    "   --trace-json FILE   write each rule applied to each word to FILE, as JSON Lines\n" +
                     "   -h, --help          show this help message\n" +
                     "   --version           show the phonix version\n\n" +
                     "For documentation of the Phonix language, see " + ProjectUrl;

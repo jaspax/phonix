@@ -93,6 +93,20 @@ namespace Phonix.Parse
             _rules.Add((JsonNode) description);
         }
 
+        // Where a rule was declared, and its index in the rules array
+        public bool TryGetRule(AbstractRule rule, out int index, out string file, out int line)
+        {
+            if (_ruleIndexes.TryGetValue(rule, out index))
+            {
+                file = (string) _rules[index]["file"];
+                line = (int) _rules[index]["line"];
+                return true;
+            }
+            file = null;
+            line = 0;
+            return false;
+        }
+
         public void Write(Stream output)
         {
             var root = new JsonObject
