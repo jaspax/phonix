@@ -144,12 +144,15 @@ namespace Phonix.TestE2E
         [Test]
         public void OutputWithSeveralDiacritics()
         {
-            PhonixRun.Program("""
+            // via -o so the test doesn't depend on the console encoding
+            var run = new PhonixRun();
+            run.Run("""
                 import std.features
                 import std.symbols.ipa
                 import std.symbols.ipa.diacritics
                 rule r a => [+nas -vc]
-                """, "ata\n").ExpectOutput("a\u0325\u0303ta\u0325\u0303\n");
+                """, "ata\n", "-o", "out.txt").Expect(0, "", "");
+            Assert.That(run.ReadFile("out.txt"), Is.EqualTo("a\u0325\u0303ta\u0325\u0303\n"));
         }
 
         // the manual's §"Symbol Macros" example
