@@ -11,7 +11,7 @@ In order to use Phonix, you need two things:
     or `.phx`.
 
 2.  The lexicon for your phonology—the underlying or ancestral forms before any rules or
-    sound-changes are applied to them—written with the symbols defined in your Phonix
+    sound changes are applied to them—written with the symbols defined in your Phonix
     file. Phonix can read your lexicon from standard input or from a file.
 
 The Phonix language is described in detail in [The Phonix Language](language/index.md).
@@ -51,22 +51,21 @@ When this option is given, certain conditions that normally produce a warning wi
 Phonix to immediately exit. Phonix prints the warning that caused it to exit and exits
 with status 4. Combined with `-q`, that warning is the only message printed.
 
-Phonix requires some version of the Common Language Runtime, commonly known on Windows as
-.NET. Through the Mono project, this runtime is widely available on almost all operating
-systems. However, the specific way that you invoke `phonix` will depend slightly on your
-setup.
+`-h`; `--help`  
+Prints a summary of the command-line options.
 
-1.  If you are using any version of Windows and `phonix.exe` is in the current directory
-    or any directory in `%PATH%`, then you can simply call `phonix` or `phonix.exe`.
-    Phonix requires .NET Framework 2.0 or later, which is standard on all recent versions
-    of Windows.
+`--version`  
+Prints the version of Phonix.
 
-2.  If you are using Linux, you can invoke Phonix with `./phonix.exe`, provided that you
-    have the Mono runtime installed. If you installed using the .deb package, then the
-    prerequisites have already been installed for you. If you are building from source,
-    there is a `make install` target that will install a `phonix` script without the
-    `.exe` extension in `/usr/local/bin`.
+## Installing Phonix
 
-3.  If you are using Mac OSX or a POSIX system other than Linux, you can invoke Phonix
-    with `mono phonix.exe`. You must have the Mono runtime installed, and you need to
-    explicitly call `mono` in order to run Phonix.
+Phonix is a single self-contained executable for Linux (x64), Windows (x64) and macOS
+(Apple Silicon); there is no runtime or anything else to install. Download the file for
+your platform from the [Releases page](https://github.com/jaspax/phonix/releases), rename
+it to `phonix` (`phonix.exe` on Windows) if you like, and put it in a directory on your
+`PATH`. On Linux and macOS, make it executable with `chmod +x phonix`.
+
+The binaries aren’t signed, so macOS and Windows may warn you the first time you run
+Phonix. The [README](https://github.com/jaspax/phonix#installation) explains how to get
+past these warnings. For other platforms, you can build Phonix from source; see
+[CONTRIBUTING.md](https://github.com/jaspax/phonix/blob/master/CONTRIBUTING.md).

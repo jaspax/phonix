@@ -141,13 +141,18 @@ namespace Phonix.TestE2E
         [Test]
         public void ClusterSpirantization()
         {
-            // Manual error #8: it says apta => afta and abda => avda. The rule applies
-            // as described, but std.symbols has no exact symbol for the
-            // results, so they are written as feature matrices.
-            Std("rule cs [$vc -son] => [+cont] / _ [$vc -son]", "apta\nabda\nabta\n").Expect(0,
+            Std("rule cluster-spirantization [$vc -son] => [+cont +str] / _ [$vc -son]", "apta\nabda\nabta\n")
+                .ExpectOutput("afta\navda\nabta\n");
+        }
+
+        [Test]
+        public void SpirantizationWithoutStridency()
+        {
+            // without +str, the results have no exact symbol in std.symbols
+            // (its f and v are strident), so they're written as feature matrices
+            Std("rule cs [$vc -son] => [+cont] / _ [$vc -son]", "apta\nabda\n").Expect(0,
                 "a[+cons +cont -ro -son -vc]ta\n" +
-                "a[+cons +cont -ro -son +vc]da\n" +
-                "abta\n",
+                "a[+cons +cont -ro -son +vc]da\n",
                 "Unable to match any symbol to [+cons +cont -ro -son -vc]\n" +
                 "Unable to match any symbol to [+cons +cont -ro -son +vc]\n");
         }
@@ -155,7 +160,8 @@ namespace Phonix.TestE2E
         [Test]
         public void NasalAssimilationWithActionVariables()
         {
-            // manual: d+m => n+m and n+b => d+b; again no exact std symbol
+            // manual: d+m => an n-like segment, n+b => a d-like segment; neither is
+            // an exact std symbol, so both are written as feature matrices
             Std("rule na [-cont] => [$nas $son] / _ [-cont $nas $son]", "adma\nanba\n").Expect(0,
                 "a[+ant +cons -cont -dist +nas +son +vc]ma\n" +
                 "a[+ant +cons -cont -dist -lat -son]ba\n",

@@ -6,6 +6,7 @@
 - [How To Use Phonix](usage.md)
 - [The Phonix Language](language/index.md)
   - [Features](language/features.md)
+  - [Feature Matrices](language/feature-matrices.md)
   - [Symbols](language/symbols.md)
   - [Rules](language/rules.md)
   - [Syllables](language/syllables.md)

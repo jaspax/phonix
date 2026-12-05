@@ -19,7 +19,7 @@ rule name (parameters) match => action / context // excluded-context
 - The match is a sequence of feature matrices or symbols that matches the segments that
   the transformation works on.
 
-- The action is sequence of feature matrices or symbols that defines the transformations
+- The action is a sequence of feature matrices or symbols that defines the transformations
   applied to the match.
 
 - The context defines the conditions under which the transformation occurs. These are the
@@ -44,7 +44,7 @@ rule s-to-z
 
 The match here is the segment /s/, and the action is to turn all such segments into /z/.
 Since /s/ and /z/ differ only by voice, we can also write this rule like this (using the
-appreviation `vc` for voice, as in the standard feature set):
+abbreviation `vc` for voice, as in the standard feature set):
 
 ```text
 rule s-voicing
@@ -52,7 +52,7 @@ rule s-voicing
 ```
 
 Here the action is a feature matrix rather than a segment. The effect of this is to take
-whichever value for `voice` the input previously had and replace it with `+voice`. You can
+whichever value for `vc` the input previously had and replace it with `+vc`. You can
 also use a feature matrix in the match portion of the rule to match against a class of
 segments:
 
@@ -91,7 +91,7 @@ rule final-postnasal-voicing
 
 If we wish to add an exception to this rule, we use the *excluded context*. This is
 indicated by a double-slash `//` after the context. If the rule includes an excluded
-context, then phonix will check both that the context matches the input and that the
+context, then Phonix will check both that the context matches the input and that the
 excluded context does *not* match. For example:
 
 ```text
@@ -119,7 +119,7 @@ rule voicing-with-exception
 Here, we specify that voicing occurs when the continuant is preceded by any segment. (A
 feature matrix with no values, indicated by `[]`, acts as a match for any segment.) This
 illustrates that an excluded context can usually be indicated by a properly constructed
-matching context and vice-versa. The excluded context construct is provided only to make
+matching context and vice versa. The excluded context construct is provided only to make
 rules clearer and easier to understand.
 
 ## Inserting and deleting
@@ -151,7 +151,7 @@ one. For example, to express that /s/+/k/ becomes /S/, you *cannot* write the fo
 
 ```text
 # DOES NOT WORK - Phonix will not compile this rule
-rule sk-coalescence 
+rule sk-coalescence
     sk => S
 ```
 
@@ -160,11 +160,12 @@ after the `=>` symbol. To accomplish what you want, just specify that one of the
 segments is deleted:
 
 ```text
-rule sk-coalescence 
-    sk => S*
+rule sk-coalescence
+    sk => S *
 ```
 
-This rule will compile and function as expected.
+This rule will compile and function as expected. Note the space between `S` and `*`:
+written together, `S*` would be read as a single symbol string.
 
 ## Rule variables
 
@@ -177,16 +178,18 @@ feature values, which are indicated by `$` preceding a feature name.
 Consider the following rule:
 
 ```text
-rule cluster-spirantization 
-    [$vc -son] => [+cont] / _ [$vc -son]
+rule cluster-spirantization
+    [$vc -son] => [+cont +str] / _ [$vc -son]
 ```
 
 This rule in English reads as "spirantize any non-sonorant when followed by another
-non-sonorant of the same voicing". The feature values `-son` and `+cont` are ordinary
-feature values. The feature value `$vc` is different: it doesn’t stipulate `+vc` or `-vc`,
-but rather requires that the value for `vc` be the same in both the match and context
-segments. This rule will change `apta` into `afta` since both /p/ and /t/ have the same
-voicinge, and it will change `abda` into `avda` since /b/ and /d/ have the some voicing.
+non-sonorant of the same voicing". The feature values `-son`, `+cont` and `+str` are
+ordinary feature values. (The labial fricatives /f/ and /v/ in the standard symbol set
+are strident, so the rule sets `+str` as well as `+cont`.) The feature value `$vc` is
+different: it doesn’t stipulate `+vc` or `-vc`, but rather requires that the value for
+`vc` be the same in both the match and context segments. This rule will change `apta` into
+`afta` since both /p/ and /t/ have the same voicing, and it will change `abda` into `avda`
+since /b/ and /d/ have the same voicing.
 However, it won’t change `abta` at all, because the segments in that word are of different
 voicing.
 
@@ -199,10 +202,13 @@ rule nasal-assimilate
 ```
 
 This rule reads as "any non-continuant takes the nasality and sonority of a following
-non-contiuant segment". The values `$nas $son` in the rule action have the effect of
+non-continuant segment". The values `$nas $son` in the rule action have the effect of
 setting `nas` and `son` in the matched segment to whatever value they have in the context
-segment. This will cause, for example /d/+/m/ to become /n/+/m/, while /n/+/b/ becomes
-/d/+/b/.
+segment. For example, the /d/ in /dm/ becomes nasal and sonorant (an /n/-like segment),
+while the /n/ in /nb/ loses its nasality and sonority (a /d/-like segment). With the
+standard symbol set, these results don’t exactly match /n/ and /d/, which also differ in
+the features `vc` and `lat`. So Phonix writes them as feature matrices, as described in
+[Basic symbols](symbols.md#basic-symbols).
 
 In order for a variable feature value to be meaningful, it has to occur at least twice in
 a rule. Consider the following modified example:
@@ -279,9 +285,9 @@ and gemination rules, as we’ll see.
 
 A common phonological process is *nasal place assimilation*, by which nasals in coda
 positions take on the place of the following segments. These rules can be written with a
-flat feature set by writing a complex rule that assigns every feature value correspending
-to the notion of "place". However, this can get very cumbersome–consider that to write a
-*total* assimilation rule, you would need include every single feature as a variable!
+flat feature set by writing a complex rule that assigns every feature value corresponding
+to the notion of "place". However, this can get very cumbersome—consider that to write a
+*total* assimilation rule, you would need to include every single feature as a variable!
 
 However, these processes are considerably simplified by using node features. For example,
 using [`std.features`](imports.md#stdfeatures), we can write a nasal place assimilation rule as
@@ -312,7 +318,7 @@ the inserted segment copies every value from the preceding segment.
 
 ## Scalar feature value operators
 
-There a few special operators that can be used with scalar feature values to perform
+There are a few special operators that can be used with scalar feature values to perform
 integer operations and comparisons. Scalar feature values are unlike other feature value
 types in that they represent a range of integer values, and so it’s often useful to
 perform simple numeric operations on them.
@@ -394,7 +400,7 @@ These operators may generate non-fatal warnings under a few conditions:
 ## Optional and repeated segments
 
 You often need to make some segments in your rule *optional*. In traditional linguistic
-notation, this is indicated by enclosing the optional segment(s) in parenthesis, and the
+notation, this is indicated by enclosing the optional segment(s) in parentheses, and the
 same convention is followed by Phonix.
 
 ```text
@@ -418,7 +424,7 @@ rule multiple-r
     a => i / k(r)* _
 ```
 
-This rule will match against /ka/ and /kra/, as the one above, but it also matches /krra/
+This rule will match against /ka/ and /kra/, like the one above, but it also matches /krra/
 or /krrrrrrrrrra/ or any number of other repetitions of /r/.
 
 The operator `+` following a parenthesized segment indicates that the segment may appear
@@ -460,7 +466,7 @@ following rule example specifies the `direction` and `filter` parameters:
 rule leftward-example (direction=right-to-left filter=[+cons]) s => z
 ```
 
-There are two different parameters given in this example: `direction=left-to-right` and
+There are two different parameters given in this example: `direction=right-to-left` and
 `filter=[+cons]`. Note that the parameters are separated by a space, not by a comma.
 
 Supported rule parameters are discussed below.
@@ -479,15 +485,15 @@ following rule does not accomplish that:
 
 ```text
 # This doesn't work as expected
-rule voicing-agreement 
+rule voicing-agreement
     [+cons] => [+vc] / _ [+cons +vc]
 ```
 
 Given an input word like `astga`, the output of this rule will be `asdga`—only the middle
-consonant in the cluster is affected! This is because the default rule direction is to the
+consonant in the cluster is affected! This is because the default rule direction is left to
 right. First the /s/ is evaluated, but this /s/ is followed by /t/, so the rule does not
 apply. Then /t/ followed by /g/ is evaluated. This does match the required context, so /t/
-becomes /d/. However, the /s/ is never reevaluated, leaving `asdga` as the result. To fix
+becomes /d/. However, the /s/ is never re-evaluated, leaving `asdga` as the result. To fix
 this, specify that the rule applies from the right to the left:
 
 ```text
@@ -517,7 +523,7 @@ rule vowel-harmony (filter=[+syll])
 
 This rule turns back vowels into front vowels when followed by other front vowels, and
 will work correctly regardless of how many non-vowel segments intervene between the
-vowels. The filter `[+syll]` effectively removes all non-syllabic constants from the input
+vowels. The filter `[+syll]` effectively removes all non-syllabic consonants from the input
 for the duration of the rule. Therefore, the context of the rule is written as if the
 front vowel that triggers vowel harmony immediately follows the matching vowel.
 
@@ -526,7 +532,7 @@ front vowel that triggers vowel harmony immediately follows the matching vowel.
 A persistent rule is a rule that applies at all stages of the phonology, rather than at a
 specific point in the derivation of the output form. Persistent rules in Phonix are
 indicated with the rule parameter `persist`, which does not take any value. The usual
-purpose of a persistent rule is to ensure that redundant features values are maintained.
+purpose of a persistent rule is to ensure that redundant feature values are maintained.
 For example, in most languages all segments that are `+syll` are also `+vc`. If we wanted
 to enforce this redundancy, we could do so with the following persistent rule:
 
@@ -540,12 +546,12 @@ make a voiceless segment syllabic.
 
 Persistent rules are applied once at the start of rule application, and thereafter every
 time that some other rule changes the input. This is true regardless of where in your
-Phonix file the persistent rule is defined–persistent rules ignore normal rule ordering.
+Phonix file the persistent rule is defined—persistent rules ignore normal rule ordering.
 However, the ordering of persistent rules relative to each other is maintained.
 
 ### `applicationRate`
 
-A sporadic rule is a rule which does not apply to every word in the input lexicon, but
+A sporadic rule is a rule that does not apply to every word in the input lexicon, but
 rather applies randomly to some words and not others. Phonix allows you to create this
 kind of rule with the rule parameter `applicationRate=ratio`. The *ratio* parameter to
 `applicationRate` must be a decimal between 0 and 1. Examples:
@@ -558,15 +564,15 @@ rule sometimes-delete (applicationRate=0.25) b => *
 # equivalent to omitting the applicationRate parameter entirely.
 rule always-delete (applicationRate=1) a => *
 
-# With applictionRate=0, the rule applies 0% of the time. This is
+# With applicationRate=0, the rule applies 0% of the time. This is
 # equivalent to leaving the rule out.
-rule never-delete (applicationRate=0) c => * 
+rule never-delete (applicationRate=0) c => *
 ```
 
-Setting the value for `applicationRate` to less than 0 or more than 1 will cause Phonix to
-print an error message and quit.
+Setting the value for `applicationRate` to less than 0 or more than 1 is an error: Phonix
+reports it and stops without processing any words.
 
 Note that if you create sporadic rules in this fashion, Phonix’s output will no longer be
 predictable or consistent from run to run. There is no way to ensure that a sporadic rule
-will always apply to given word, nor can you predict which words will be affected by which
+will always apply to a given word, nor can you predict which words will be affected by which
 rules in any given invocation.

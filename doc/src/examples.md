@@ -4,8 +4,8 @@ The following examples illustrate common use cases for Phonix.
 
 ## Romanian
 
-The following files define a phonology for contemporary Romanian, and illustrates how most
-of the surface alternations in Modern Romanian can be derived. Note that the example is
+The following files define a phonology for contemporary Romanian, and illustrate how most
+of the surface alternations in modern Romanian can be derived. Note that the example is
 somewhat incomplete: the input represents an internal reconstruction of Proto-Romanian,
 not Proto-Romance or Vulgar Latin, and there may be a few alternations that have slipped
 by. However, the majority of the active phonological processes in Romanian should be

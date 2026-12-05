@@ -21,7 +21,7 @@ feature voice
 
 The preceding example creates `voice` as a binary feature, meaning that it may have the
 values `+voice` and `-voice`. (There is also a third value `*voice` which will be talked
-about shortly.) Phonix supports three types of features: unary, binary, and scalar. By
+about shortly.) Phonix supports four types of features: unary, binary, scalar, and node. By
 default all features are binary. To declare a feature of a different type, you must use
 the extended syntax:
 
@@ -105,7 +105,7 @@ spaces after the commas unless you put the whole list in quotes, i.e. either
 declared before you declare the node feature.
 
 Feature nodes can have any kind of feature as a child, including other nodes. This allows
-you to create a multi-level hierarchies. For an example of such a feature tree, see
+you to create multi-level hierarchies. For an example of such a feature tree, see
 [`std.features`](imports.md#stdfeatures).
 
 Feature nodes are present if any of their child features are present (i.e. if any child
@@ -124,56 +124,3 @@ feature values:
 - Node feature values that test for the absence of a node (such as `*nd`) can be used
   anywhere within a rule. Assigning a null value to a node within a rule implies assigning
   a null value to all children of that node.
-
-# Feature Matrices
-
-A feature matrix is a set of features and their values, enclosed in ‘`[]`’. The following
-line represents a feature matrix.
-
-```text
-[+cons -son -cont -str -vc -ro]
-```
-
-Features that are present in your phonology but which are not listed in a feature matrix
-are assumed to have the absent value. In the feature matrix above, the vocalic feature
-`fr` (front) is unspecified, so it has the default value of `[*fr]`.
-
-Feature matrices are used to define symbols and rules. However, only unary, binary, and
-scalar feature values can appear in symbols. Node feature values and variable feature
-values cannot be used in symbol declarations, though they can be used in rules.
-
-## Feature Macros
-
-Sometimes when you declare symbols or write rules, you find that certain clusters of
-feature values occur together frequently. To reduce repetition of these frequently
-occurring sets of feature values, you can create a feature macro. A feature macro is
-declared with the `feature` keyword followed by the macro name in brackets, followed by a
-feature matrix:
-
-```text
-feature [V] [-cons +son +syll]
-```
-
-Once it is declared, a feature macro can be used anywhere inside a feature matrix. A
-feature macro is enclosed in square brackets `[]` both when it is declared and when it is
-used.
-
-```text
-# These feature values are common to all vowels
-feature [V] [-cons +son +syll]
-
-# The feature macro [V] can be used inside symbol declarations
-symbol a    [[V] -hi +lo -fr +bk]
-symbol e    [[V] -hi -lo +fr -bk]
-# etc...
-
-# You can also use [V] inside a rule
-rule lower-all-vowels
-    [[V]] => [-hi +lo]
-```
-
-Note that you *must* include the second set of brackets around a feature macro, as shown
-in the example above.
-
-Feature macros are expanded when your Phonix file is parsed. If you run your file in debug
-mode, Phonix will show you what your rules look like after macros have been expanded.
