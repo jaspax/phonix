@@ -84,41 +84,30 @@ namespace Phonix.Parse
                 throw new ArgumentNullException("importedFile");
             }
 
-            try
+            // check for existence explicitly: a relative path with a missing
+            // directory component throws DirectoryNotFoundException, not
+            // FileNotFoundException, when opened.
+            if (File.Exists(importedFile))
             {
-                // first try opening the file directly
-                var file = File.OpenText(importedFile);
-                return GetParserForStream(importedFile, file);
+                return GetParserForStream(importedFile, File.OpenText(importedFile));
             }
-            catch (FileNotFoundException)
+
+            if (currentFile != null)
             {
-                // look for a file in the same directory as the current file
-                try
+                var currentFileDir = Path.GetDirectoryName(Path.GetFullPath(currentFile));
+                var importPath = Path.Combine(currentFileDir, importedFile);
+                if (File.Exists(importPath))
                 {
-                    if (currentFile == null)
-                    {
-                        throw new FileNotFoundException(null, importedFile);
-                    }
-
-                    // only attempt this block if the currentFile is not null
-                    var currentFilePath = Path.GetFullPath(currentFile);
-                    var currentFileDir = Path.GetDirectoryName(currentFilePath);
-                    var importPath = Path.Combine(currentFileDir, importedFile);
-
-                    var file = File.OpenText(importPath);
-                    return GetParserForStream(importPath, file);
-                }
-                catch (FileNotFoundException)
-                {
-                    // look for an embedded resource. Exceptions thrown here are allowed to propagate.
-                    var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(importedFile);
-                    if (stream == null)
-                    {
-                        throw new FileNotFoundException(null, importedFile);
-                    }
-                    return GetParserForStream(importedFile, new StreamReader(stream));
+                    return GetParserForStream(importPath, File.OpenText(importPath));
                 }
             }
+
+            var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(importedFile);
+            if (stream == null)
+            {
+                throw new FileNotFoundException(null, importedFile);
+            }
+            return GetParserForStream(importedFile, new StreamReader(stream));
         }
 
         private static PhonixParser GetParserForStream(string filename, TextReader reader)

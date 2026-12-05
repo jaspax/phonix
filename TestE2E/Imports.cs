@@ -33,6 +33,25 @@ namespace Phonix.TestE2E
         }
 
         [Test]
+        public void SubdirectoryImportResolvesRelativeToImportingFile()
+        {
+            // the run directory has no sub/, so sub/a.phonix is only found
+            // relative to lib/main.phonix (#5: this used to crash with
+            // DirectoryNotFoundException). Forward slashes work on Windows too.
+            var run = new PhonixRun();
+            run.WriteFile("lib/main.phonix", PhonixRun.StdImports + "import sub/a.phonix\n");
+            run.WriteFile("lib/sub/a.phonix", "rule from-a a => b\n");
+            run.RunArgs("a\n", Path.Combine("lib", "main.phonix")).ExpectOutput("b\n");
+        }
+
+        [Test]
+        public void ImportedFileInMissingDirectoryNotFound()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + "import nodir/nothere.phonix\n", "a\n")
+                .Expect(3, "", "Could not find file 'nodir/nothere.phonix'.\n");
+        }
+
+        [Test]
         public void QuotedImportPathWithSpace()
         {
             var run = new PhonixRun();
