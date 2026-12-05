@@ -116,7 +116,10 @@ namespace Phonix
                 }
                 catch (SpellingException ex)
                 {
+                    // an unreadable word gives a blank output line, so that output
+                    // line N always corresponds to input line N
                     err.WriteLine(ex.Message);
+                    writer.WriteLine();
                     continue;
                 }
                 phono.RuleSet.ApplyAll(word);
