@@ -131,6 +131,29 @@ namespace Phonix.TestE2E
         }
 
         [Test]
+        public void SyllablesRemoved()
+        {
+            // the second declaration finds no syllable, and so removes the first's
+            var events = Trace(Inventory + "syllable nucleus a\nsyllable nucleus i\n", "a\n");
+            JsonAssert.Equal("""
+                [
+                    {"word": 0, "event": "syllabified", "rule": "syllabify", "ruleIndex": 0, "file": "test.phonix", "line": 8,
+                     "syllables": [{"onset": [], "nucleus": [0], "coda": []}]},
+                    {"word": 0, "event": "syllabified", "rule": "syllabify", "ruleIndex": 1, "file": "test.phonix", "line": 9,
+                     "syllables": []}
+                ]
+                """, new JsonArray(events.Skip(1).Take(2).ToArray()));
+            Assert.That((string) events[3]["event"], Is.EqualTo("output"));
+        }
+
+        [Test]
+        public void NoSyllablesFoundOrRemoved()
+        {
+            var events = Trace(Inventory + "syllable nucleus i\n", "a\n");
+            Assert.That(events.Select(e => (string) e["event"]), Is.EqualTo(new[] { "input", "output" }));
+        }
+
+        [Test]
         public void PersistentRulesAreTracedWhereTheyApply()
         {
             var events = Trace(Inventory + """

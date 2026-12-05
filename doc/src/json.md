@@ -226,7 +226,8 @@ belongs to, the word's line in the lexicon counting from 0, and an `event`:
   name; its `ruleIndex`, its index in the `rules` of `--dump-json`; the `file` and `line`
   where it's declared; the whole word `before` and `after`, as `segments`; and what
   `changed` (below).
-- `syllabified`: the syllable declaration divided the word into syllables. It has the
+- `syllabified`: a syllable declaration divided the word into syllables, or removed the
+  syllables it had because it found none (then `syllables` is empty). It has the
   `rule` (`syllabify`), `ruleIndex`, `file` and `line`, as for `applied`, and the
   `syllables`, in order, each with the `onset`, `nucleus` and `coda`, as lists of the
   indexes of their segments in the word as of the last event. A segment in no syllable is

@@ -28,6 +28,11 @@ namespace Phonix
         private int _word;
         private List<(Segment Segment, FeatureMatrix Matrix)> _last;
 
+        // For each syllable declaration being applied (they can nest, when
+        // one is persistent): whether the word had syllables when it began,
+        // and whether it has applied.
+        private readonly Stack<(bool HadSyllables, bool Applied)> _syllabifying = new Stack<(bool, bool)>();
+
         public TraceWriter(Stream stream, Phonology phono, PhonologyListing listing)
         {
             _stream = stream;
@@ -45,13 +50,16 @@ namespace Phonix
                 ["schemaVersion"] = SchemaVersion,
                 ["phonixVersion"] = Shell.Version,
             });
+            _phono.RuleSet.RuleEntered += OnRuleEntered;
             _phono.RuleSet.RuleApplied += OnRuleApplied;
+            _phono.RuleSet.RuleExited += OnRuleExited;
         }
 
         public void Input(int index, string text, Word word)
         {
             _word = index;
             _last = Snapshot(word);
+            _syllabifying.Clear();
             var ev = Event("input");
             ev["text"] = text;
             ev["segments"] = Segments(_last);
@@ -77,6 +85,14 @@ namespace Phonix
             _last = null;
         }
 
+        private void OnRuleEntered(AbstractRule rule, Word word)
+        {
+            if (_last != null && !(rule is Rule))
+            {
+                _syllabifying.Push((word.Any(seg => seg.HasAncestor(Tier.Syllable)), false));
+            }
+        }
+
         private void OnRuleApplied(AbstractRule rule, Word word, WordSlice slice)
         {
             if (_last == null)
@@ -84,18 +100,10 @@ namespace Phonix
                 return;
             }
 
-            var ev = Event(rule is Rule ? "applied" : "syllabified");
-            ev["rule"] = rule.Name;
-            if (_listing.TryGetRule(rule, out int index, out string file, out int line))
-            {
-                ev["ruleIndex"] = index;
-                ev["file"] = file;
-                ev["line"] = line;
-            }
-
             if (rule is Rule)
             {
                 var after = Snapshot(word);
+                var ev = RuleEvent("applied", rule);
                 ev["changed"] = Changed(_last, after);
                 ev["before"] = Segments(_last);
                 ev["after"] = Segments(after);
@@ -104,11 +112,44 @@ namespace Phonix
             }
             else
             {
-                // syllabification changes no segment, only the syllables
-                // they belong to
-                ev["syllables"] = Syllables(word);
-                Write(ev);
+                _syllabifying.Push((_syllabifying.Pop().HadSyllables, true));
+                Syllabified(rule, word);
             }
+        }
+
+        // A syllable declaration that finds no syllable doesn't apply, but it
+        // still removes any syllables the word had.
+        private void OnRuleExited(AbstractRule rule, Word word)
+        {
+            if (_last != null && !(rule is Rule))
+            {
+                var (hadSyllables, applied) = _syllabifying.Pop();
+                if (hadSyllables && !applied)
+                {
+                    Syllabified(rule, word);
+                }
+            }
+        }
+
+        // syllabification changes no segment, only the syllables they belong to
+        private void Syllabified(AbstractRule rule, Word word)
+        {
+            var ev = RuleEvent("syllabified", rule);
+            ev["syllables"] = Syllables(word);
+            Write(ev);
+        }
+
+        private JsonObject RuleEvent(string name, AbstractRule rule)
+        {
+            var ev = Event(name);
+            ev["rule"] = rule.Name;
+            if (_listing.TryGetRule(rule, out int index, out string file, out int line))
+            {
+                ev["ruleIndex"] = index;
+                ev["file"] = file;
+                ev["line"] = line;
+            }
+            return ev;
         }
 
         private JsonObject Event(string name)
@@ -207,7 +248,9 @@ namespace Phonix
 
         public void Dispose()
         {
+            _phono.RuleSet.RuleEntered -= OnRuleEntered;
             _phono.RuleSet.RuleApplied -= OnRuleApplied;
+            _phono.RuleSet.RuleExited -= OnRuleExited;
             _writer.Dispose();
             _stream.Dispose();
         }
