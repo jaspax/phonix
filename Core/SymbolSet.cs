@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Numerics;
 using System.Text;
 
 namespace Phonix
@@ -12,7 +14,8 @@ namespace Phonix
         internal readonly SymbolTable Diacritics = new SymbolTable();
 
         private readonly Dictionary<FeatureMatrix, Symbol> _symbolCache = new Dictionary<FeatureMatrix, Symbol>();
-        private SymbolSet _diacriticSymbolCache;
+        // spellings that need diacritics, or null for a matrix with no spelling
+        private readonly Dictionary<FeatureMatrix, Symbol> _spellingCache = new Dictionary<FeatureMatrix, Symbol>();
 
         public event Action<Symbol> SymbolDefined;
         public event Action<Symbol, Symbol> SymbolRedefined;
@@ -69,33 +72,32 @@ namespace Phonix
         {
             BaseSymbols.Add(s);
             _symbolCache[s.FeatureMatrix] = s;
+            _spellingCache.Clear();
         }
 
         public void AddDiacritic(Diacritic d)
         {
             Diacritics.Add(d);
+            _spellingCache.Clear();
         }
 
         public Symbol Spell(FeatureMatrix matrix)
         {
-            if (_symbolCache.Count > 0)
+            Symbol sym;
+            if (_symbolCache.TryGetValue(matrix, out sym))
             {
-                Symbol sym = null;
-                if (_symbolCache.TryGetValue(matrix, out sym))
-                {
-                    return sym;
-                }
-                else if (_diacriticSymbolCache != null)
-                {
-                    return _diacriticSymbolCache.Spell(matrix);
-                }
-                else if (Diacritics.Count > 0)
-                {
-                    _diacriticSymbolCache = BuildDiacriticSymbolSet(BaseSymbols, Diacritics);
-                    return _diacriticSymbolCache.Spell(matrix);
-                }
+                return sym;
             }
-            throw new SpellingException("Unable to match any symbol to " + matrix);
+            if (!_spellingCache.TryGetValue(matrix, out sym))
+            {
+                sym = SpellWithDiacritics(matrix);
+                _spellingCache[matrix] = sym;
+            }
+            if (sym == null)
+            {
+                throw new SpellingException("Unable to match any symbol to " + matrix);
+            }
+            return sym;
         }
 
         public List<Symbol> Spell(IEnumerable<FeatureMatrix> segments)
@@ -103,45 +105,154 @@ namespace Phonix
             return segments.ToList().ConvertAll(fm => this.Spell(fm));
         }
 
-        private SymbolSet BuildDiacriticSymbolSet(SymbolTable baseSymbols, SymbolTable diacritics)
+        // Spells `target` as a base symbol followed by diacritics, or returns
+        // null if no such spelling exists. Each diacritic overrides the values
+        // of the features it sets, so later diacritics override earlier ones.
+        //
+        // The spelling chosen uses as few diacritics as possible; among those,
+        // the earliest base symbol, then the earliest diacritics in the order
+        // they were declared. (This is the spelling that trying every base
+        // symbol with every sequence of 1, 2, ... diacritics finds first, but
+        // that search takes time exponential in the number of diacritics,
+        // which made spelling a segment with no spelling hang: #26.)
+        //
+        // Sets of features are bit masks over Feature.Index. Think of a
+        // spelling from its last diacritic backwards: the last diacritic must
+        // agree with the target on every feature it sets; each earlier one
+        // must agree on every feature it sets that no later diacritic sets;
+        // and the base symbol must agree on every feature no diacritic sets.
+        // So all that matters about a sequence of diacritics is the set of
+        // features it covers, and the sets of features that can be covered
+        // with k diacritics are found breadth-first, base symbol aside.
+        private Symbol SpellWithDiacritics(FeatureMatrix target)
         {
-            var symbolSet = new SymbolSet();
-            
-            // create a symbol set that contains every base symbol combined
-            // with every diacritic.
-            foreach (Symbol sym in baseSymbols.Values)
+            var diacritics = Diacritics.Values.Cast<Diacritic>().ToList();
+            var sets = diacritics.ConvertAll(d => FeatureMask(d.FeatureMatrix));
+            var conflicts = diacritics.ConvertAll(d => ConflictMask(d.FeatureMatrix, target));
+
+            // The features that some sequence can cover: keep adding any
+            // diacritic that fits until none adds anything. A base symbol has a
+            // spelling only if it differs from the target just in these.
+            var closure = BigInteger.Zero;
+            bool grew = true;
+            while (grew)
             {
-                var compositeBase = sym as CompositeSymbol;
-                foreach (Diacritic dia in diacritics.Values)
+                grew = false;
+                for (int i = 0; i < diacritics.Count; i++)
                 {
-                    if (compositeBase != null && compositeBase.Diacritics.Contains(dia))
+                    if (IsSubset(conflicts[i], closure) && !IsSubset(sets[i], closure))
                     {
-                        // we've already added this diacritic to this symbol
-                        continue;
+                        closure |= sets[i];
+                        grew = true;
                     }
-
-                    var compos = new CompositeSymbol(sym, dia);
-
-                    // don't add composite symbols that result in a feature
-                    // matrix that already exists in this set or in the set
-                    // that we're building
-                    if (symbolSet._symbolCache.ContainsKey(compos.FeatureMatrix)
-                        || this._symbolCache.ContainsKey(compos.FeatureMatrix))
-                    {
-                        continue;
-                    }
-
-                    symbolSet.Add(compos);
                 }
             }
 
-            // add the diacritics in
-            foreach (Diacritic dia in Diacritics.Values)
+            var candidates = BaseSymbols.Values
+                .Where(b => IsSubset(DifferenceMask(b.FeatureMatrix, target), closure))
+                .ToList();
+            if (candidates.Count == 0)
             {
-                symbolSet.AddDiacritic(dia);
+                return null;
             }
 
-            return symbolSet;
+            // reachable[k]: the feature sets first coverable with k diacritics.
+            var reachable = new List<List<BigInteger>> { new List<BigInteger> { BigInteger.Zero } };
+            var seen = new HashSet<BigInteger> { BigInteger.Zero };
+            Func<FeatureMatrix, int, bool> spellableWith = (matrix, k) =>
+            {
+                var diff = DifferenceMask(matrix, target);
+                return reachable.Take(k + 1).Any(layer => layer.Any(covered => IsSubset(diff, covered)));
+            };
+
+            while (true)
+            {
+                var layer = new List<BigInteger>();
+                foreach (var covered in reachable.Last())
+                {
+                    for (int i = 0; i < diacritics.Count; i++)
+                    {
+                        if (IsSubset(conflicts[i], covered))
+                        {
+                            var next = covered | sets[i];
+                            if (seen.Add(next))
+                            {
+                                layer.Add(next);
+                            }
+                        }
+                    }
+                }
+                if (layer.Count == 0)
+                {
+                    return null; // unreachable: every candidate is spellable by now
+                }
+                reachable.Add(layer);
+                int count = reachable.Count - 1;
+
+                var baseSymbol = candidates.FirstOrDefault(b => spellableWith(b.FeatureMatrix, count));
+                if (baseSymbol == null)
+                {
+                    continue;
+                }
+
+                // Choose each diacritic in turn: the earliest one after which
+                // the rest can still be spelled with the remaining number.
+                var chosen = new List<Diacritic>();
+                var matrix = baseSymbol.FeatureMatrix;
+                for (int remaining = count - 1; remaining >= 0; remaining--)
+                {
+                    foreach (var d in diacritics)
+                    {
+                        var next = new FeatureMatrix(matrix.Concat(d.FeatureMatrix));
+                        if (!chosen.Contains(d) && spellableWith(next, remaining))
+                        {
+                            chosen.Add(d);
+                            matrix = next;
+                            break;
+                        }
+                    }
+                }
+
+                var spelling = new CompositeSymbol(baseSymbol, chosen.ToArray());
+                Debug.Assert(chosen.Count == count && spelling.FeatureMatrix.Equals(target));
+                return spelling;
+            }
+        }
+
+        private static bool IsSubset(BigInteger features, BigInteger of)
+        {
+            return (features & of) == features;
+        }
+
+        // the features that `matrix` sets
+        private static BigInteger FeatureMask(FeatureMatrix matrix)
+        {
+            var mask = BigInteger.Zero;
+            foreach (var fv in matrix)
+            {
+                mask |= BigInteger.One << fv.Feature.Index;
+            }
+            return mask;
+        }
+
+        // the features that `matrix` sets to a value other than the target's
+        private static BigInteger ConflictMask(FeatureMatrix matrix, FeatureMatrix target)
+        {
+            var mask = BigInteger.Zero;
+            foreach (var fv in matrix)
+            {
+                if (target[fv.Feature] != fv)
+                {
+                    mask |= BigInteger.One << fv.Feature.Index;
+                }
+            }
+            return mask;
+        }
+
+        // the features on which `matrix` and the target differ
+        private static BigInteger DifferenceMask(FeatureMatrix matrix, FeatureMatrix target)
+        {
+            return ConflictMask(matrix, target) | ConflictMask(target, matrix);
         }
 
         public List<Symbol> SplitSymbols(string word)

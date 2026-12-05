@@ -263,5 +263,67 @@ namespace Phonix.Test
 
             Assert.Throws<SpellingException>(() => ss.Spell(notFoundFm));
         }
+
+        // Spellings with diacritics (#26). Each diacritic overrides the values
+        // it sets, so the order of diacritics matters.
+
+        private static readonly BinaryFeature F1 = new BinaryFeature("sp1");
+        private static readonly BinaryFeature F2 = new BinaryFeature("sp2");
+        private static readonly BinaryFeature F3 = new BinaryFeature("sp3");
+
+        private static FeatureMatrix Matrix(params FeatureValue[] values)
+        {
+            return new FeatureMatrix(values);
+        }
+
+        [Test]
+        public void SpellWithOverridingDiacritics()
+        {
+            var ss = new SymbolSet();
+            ss.Add(new Symbol("a", Matrix(F1.MinusValue, F2.MinusValue)));
+            ss.AddDiacritic(new Diacritic("^", Matrix(F2.PlusValue)));
+            ss.AddDiacritic(new Diacritic("!", Matrix(F1.PlusValue, F3.PlusValue)));
+            ss.AddDiacritic(new Diacritic("~", Matrix(F3.MinusValue)));
+
+            // `!` sets +sp3, which `~` must then override
+            ClassicAssert.AreEqual("a!~", ss.Spell(Matrix(F1.PlusValue, F2.MinusValue, F3.MinusValue)).Label);
+            ClassicAssert.AreEqual("a^!~", ss.Spell(Matrix(F1.PlusValue, F2.PlusValue, F3.MinusValue)).Label);
+            ClassicAssert.AreEqual("a^!", ss.Spell(Matrix(F1.PlusValue, F2.PlusValue, F3.PlusValue)).Label);
+        }
+
+        [Test]
+        public void SpellPrefersFewestDiacriticsThenEarliestSymbols()
+        {
+            var target = Matrix(F1.PlusValue, F2.PlusValue);
+            var ss = new SymbolSet();
+            ss.Add(new Symbol("a", Matrix(F1.MinusValue, F2.MinusValue)));
+            ss.Add(new Symbol("b", Matrix(F1.PlusValue, F2.MinusValue)));
+            ss.AddDiacritic(new Diacritic("^", Matrix(F2.PlusValue)));
+            ss.AddDiacritic(new Diacritic("!", Matrix(F1.PlusValue)));
+
+            // fewest diacritics, even on a later base symbol
+            ClassicAssert.AreEqual("b^", ss.Spell(target).Label);
+            // then the earliest base symbol, even with a later diacritic
+            ss.AddDiacritic(new Diacritic("?", Matrix(F1.PlusValue, F2.PlusValue)));
+            ClassicAssert.AreEqual("a?", ss.Spell(target).Label);
+            // then the earliest diacritics
+            ss.AddDiacritic(new Diacritic("=", Matrix(F1.PlusValue, F2.PlusValue)));
+            ClassicAssert.AreEqual("a?", ss.Spell(target).Label);
+        }
+
+        [Test]
+        public void SpellUnmatchedWithManyDiacritics()
+        {
+            // no diacritic sets -sp1, so nothing can spell it; finding that out
+            // used to take time exponential in the number of diacritics
+            var ss = new SymbolSet();
+            ss.Add(new Symbol("a", Matrix(F1.PlusValue)));
+            for (int i = 0; i < 40; i++)
+            {
+                var f = new BinaryFeature("many" + i);
+                ss.AddDiacritic(new Diacritic(i.ToString(), Matrix(f.PlusValue)));
+            }
+            Assert.Throws<SpellingException>(() => ss.Spell(Matrix(F1.MinusValue)));
+        }
     }
 }

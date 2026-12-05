@@ -123,6 +123,35 @@ namespace Phonix.TestE2E
                 "Unable to match any symbol to [-bk +cons -fr -hi +lat +lo +nas +son +str +syll]\n");
         }
 
+        [Test]
+        public void UnspellableOutputWithManyDiacritics()
+        {
+            // the time to find that a segment has no spelling used to grow
+            // exponentially with the number of diacritics: with these 20, this
+            // took minutes (#26)
+            PhonixRun.Program("""
+                import std.features
+                import std.symbols.ipa
+                import std.symbols.ipa.diacritics
+                symbol ʰ (diacritic) [+sg]
+                symbol ˀ (diacritic) [+cg]
+                rule r d => [+cont -str]
+                """, "ada\n").Expect(0,
+                "a[+ant +cons +cont -dist -son -str +vc]a\n",
+                "Unable to match any symbol to [+ant +cons +cont -dist -son -str +vc]\n");
+        }
+
+        [Test]
+        public void OutputWithSeveralDiacritics()
+        {
+            PhonixRun.Program("""
+                import std.features
+                import std.symbols.ipa
+                import std.symbols.ipa.diacritics
+                rule r a => [+nas -vc]
+                """, "ata\n").ExpectOutput("a\u0325\u0303ta\u0325\u0303\n");
+        }
+
         // the manual's §"Symbol Macros" example
         private const string SymbolMacroInventory = """
             feature cons
