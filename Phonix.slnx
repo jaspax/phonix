@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/Core/">
+    <Project Path="Core/Phonix.csproj" />
+  </Folder>
+  <Folder Name="/Test/">
+    <Project Path="Test/Phonix.Test.csproj" />
+  </Folder>
+  <Folder Name="/TestE2E/">
+    <Project Path="TestE2E/Phonix.TestE2E.csproj" />
+  </Folder>
+</Solution>

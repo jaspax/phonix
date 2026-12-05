@@ -25,9 +25,9 @@ namespace Phonix.Test
             SymbolSet ss = new SymbolSet();
             ss.Add(SymbolTest.SymbolA);
 
-            Assert.IsTrue(ss.BaseSymbols.ContainsKey(SymbolTest.SymbolA.Label));
-            Assert.AreSame(SymbolTest.SymbolA, ss.BaseSymbols[SymbolTest.SymbolA.Label]);
-            Assert.IsTrue(ss.BaseSymbols.ContainsValue(SymbolTest.SymbolA));
+            ClassicAssert.IsTrue(ss.BaseSymbols.ContainsKey(SymbolTest.SymbolA.Label));
+            ClassicAssert.AreSame(SymbolTest.SymbolA, ss.BaseSymbols[SymbolTest.SymbolA.Label]);
+            ClassicAssert.IsTrue(ss.BaseSymbols.ContainsValue(SymbolTest.SymbolA));
         }
 
         [Test]
@@ -37,32 +37,30 @@ namespace Phonix.Test
             ss.Add(new Symbol("z", FeatureMatrix.Empty));
 
             Symbol a = ss.Spell(FeatureMatrixTest.MatrixA);
-            Assert.AreSame(a, SymbolTest.SymbolA);
+            ClassicAssert.AreSame(a, SymbolTest.SymbolA);
 
             Symbol b = ss.Spell(FeatureMatrixTest.MatrixB);
-            Assert.AreSame(b, SymbolTest.SymbolB);
+            ClassicAssert.AreSame(b, SymbolTest.SymbolB);
 
             Symbol c = ss.Spell(FeatureMatrixTest.MatrixC);
-            Assert.AreSame(c, SymbolTest.SymbolC);
+            ClassicAssert.AreSame(c, SymbolTest.SymbolC);
 
             Symbol z = ss.Spell(FeatureMatrix.Empty);
-            Assert.AreEqual("z", z.Label);
+            ClassicAssert.AreEqual("z", z.Label);
 
             var fms = new FeatureMatrix[] { FeatureMatrix.Empty, FeatureMatrixTest.MatrixA };
             var syms = ss.Spell(fms);
 
-            Assert.AreEqual(2, syms.Count);
-            Assert.AreSame(z, syms[0]);
-            Assert.AreSame(a, syms[1]);
+            ClassicAssert.AreEqual(2, syms.Count);
+            ClassicAssert.AreSame(z, syms[0]);
+            ClassicAssert.AreSame(a, syms[1]);
         }
 
         [Test]
-        [ExpectedException(typeof(SpellingException))]
         public void SpellException()
         {
             SymbolSet ss = new SymbolSet();
-            var s = ss.Spell(FeatureMatrixTest.MatrixA);
-            Assert.Fail("Shouldn't have gotten " + s);
+            Assert.Throws<SpellingException>(() => ss.Spell(FeatureMatrixTest.MatrixA));
         }
 
         [Test]
@@ -72,10 +70,10 @@ namespace Phonix.Test
 
             var list = ss.Pronounce("abc");
 
-            Assert.AreEqual(3, list.Count);
-            Assert.AreSame(SymbolTest.SymbolA.FeatureMatrix, list[0]);
-            Assert.AreSame(SymbolTest.SymbolB.FeatureMatrix, list[1]);
-            Assert.AreSame(SymbolTest.SymbolC.FeatureMatrix, list[2]);
+            ClassicAssert.AreEqual(3, list.Count);
+            ClassicAssert.AreSame(SymbolTest.SymbolA.FeatureMatrix, list[0]);
+            ClassicAssert.AreSame(SymbolTest.SymbolB.FeatureMatrix, list[1]);
+            ClassicAssert.AreSame(SymbolTest.SymbolC.FeatureMatrix, list[2]);
         }
 
         [Test]
@@ -86,10 +84,10 @@ namespace Phonix.Test
 
             var list = ss.Pronounce("az!b");
 
-            Assert.AreEqual(3, list.Count);
-            Assert.AreSame(ss.BaseSymbols["a"].FeatureMatrix, list[0]);
-            Assert.AreSame(ss.BaseSymbols["z!"].FeatureMatrix, list[1]);
-            Assert.AreSame(ss.BaseSymbols["b"].FeatureMatrix, list[2]);
+            ClassicAssert.AreEqual(3, list.Count);
+            ClassicAssert.AreSame(ss.BaseSymbols["a"].FeatureMatrix, list[0]);
+            ClassicAssert.AreSame(ss.BaseSymbols["z!"].FeatureMatrix, list[1]);
+            ClassicAssert.AreSame(ss.BaseSymbols["b"].FeatureMatrix, list[2]);
         }
 
         [Test]
@@ -100,20 +98,18 @@ namespace Phonix.Test
 
             var list = ss.Pronounce("z!ab");
 
-            Assert.AreEqual(3, list.Count);
-            Assert.AreSame(ss.BaseSymbols["z!"].FeatureMatrix, list[0]);
-            Assert.AreSame(ss.BaseSymbols["a"].FeatureMatrix, list[1]);
-            Assert.AreSame(ss.BaseSymbols["b"].FeatureMatrix, list[2]);
+            ClassicAssert.AreEqual(3, list.Count);
+            ClassicAssert.AreSame(ss.BaseSymbols["z!"].FeatureMatrix, list[0]);
+            ClassicAssert.AreSame(ss.BaseSymbols["a"].FeatureMatrix, list[1]);
+            ClassicAssert.AreSame(ss.BaseSymbols["b"].FeatureMatrix, list[2]);
         }
 
         [Test]
-        [ExpectedException(typeof(SpellingException))]
         public void PronounceException()
         {
             SymbolSet ss = new SymbolSet();
             ss.Add(SymbolTest.SymbolA);
-            var list = ss.Pronounce("z");
-            Assert.Fail("Shouldn't have gotten " + list);
+            Assert.Throws<SpellingException>(() => ss.Pronounce("z"));
         }
 
         [Test]
@@ -129,8 +125,8 @@ namespace Phonix.Test
 
             ss.Add(ts);
 
-            Assert.AreEqual(1, calledDefined);
-            Assert.AreSame(ts, gotSymbol);
+            ClassicAssert.AreEqual(1, calledDefined);
+            ClassicAssert.AreSame(ts, gotSymbol);
         }
 
         [Test]
@@ -149,9 +145,9 @@ namespace Phonix.Test
             ss.Add(os);
             ss.Add(ns);
 
-            Assert.AreEqual(1, calledRedefined);
-            Assert.AreSame(os, oldSymbol);
-            Assert.AreSame(ns, newSymbol);
+            ClassicAssert.AreEqual(1, calledRedefined);
+            ClassicAssert.AreSame(os, oldSymbol);
+            ClassicAssert.AreSame(ns, newSymbol);
         }
 
         [Test]
@@ -170,10 +166,10 @@ namespace Phonix.Test
             ss.Add(os);
             ss.Add(ns);
 
-            Assert.AreEqual(1, calledDuplicate);
-            Assert.AreNotSame(oldSymbol, newSymbol);
-            Assert.IsTrue(oldSymbol == os || oldSymbol == ns);
-            Assert.IsTrue(newSymbol == os || newSymbol == ns);
+            ClassicAssert.AreEqual(1, calledDuplicate);
+            ClassicAssert.AreNotSame(oldSymbol, newSymbol);
+            ClassicAssert.IsTrue(oldSymbol == os || oldSymbol == ns);
+            ClassicAssert.IsTrue(newSymbol == os || newSymbol == ns);
         }
 
         [Test]
@@ -184,16 +180,16 @@ namespace Phonix.Test
 
                 var list = ss.SplitSymbols("a+bc");
 
-                Assert.AreEqual(3, list.Count);
-                Assert.IsTrue(list[0] is CompositeSymbol);
+                ClassicAssert.AreEqual(3, list.Count);
+                ClassicAssert.IsTrue(list[0] is CompositeSymbol);
 
                 var compos = list[0] as CompositeSymbol;
-                Assert.AreSame(ss.BaseSymbols["a"].FeatureMatrix, compos.BaseSymbol.FeatureMatrix);
-                Assert.IsTrue(compos.Diacritics.Contains(ss.Diacritics["+"] as Diacritic));
+                ClassicAssert.AreSame(ss.BaseSymbols["a"].FeatureMatrix, compos.BaseSymbol.FeatureMatrix);
+                ClassicAssert.IsTrue(compos.Diacritics.Contains(ss.Diacritics["+"] as Diacritic));
 
-                Assert.AreEqual(ss.BaseSymbols["a"].FeatureMatrix, list[0].FeatureMatrix);
-                Assert.AreSame(ss.BaseSymbols["b"], list[1]);
-                Assert.AreSame(ss.BaseSymbols["c"], list[2]);
+                ClassicAssert.AreEqual(ss.BaseSymbols["a"].FeatureMatrix, list[0].FeatureMatrix);
+                ClassicAssert.AreSame(ss.BaseSymbols["b"], list[1]);
+                ClassicAssert.AreSame(ss.BaseSymbols["c"], list[2]);
         }
 
         [Test]
@@ -204,16 +200,16 @@ namespace Phonix.Test
 
                 var list = ss.SplitSymbols("abc+");
 
-                Assert.AreEqual(3, list.Count);
-                Assert.IsTrue(list[2] is CompositeSymbol);
+                ClassicAssert.AreEqual(3, list.Count);
+                ClassicAssert.IsTrue(list[2] is CompositeSymbol);
 
                 var compos = list[2] as CompositeSymbol;
-                Assert.AreSame(ss.BaseSymbols["c"].FeatureMatrix, compos.BaseSymbol.FeatureMatrix);
-                Assert.IsTrue(compos.Diacritics.Contains(ss.Diacritics["+"] as Diacritic));
+                ClassicAssert.AreSame(ss.BaseSymbols["c"].FeatureMatrix, compos.BaseSymbol.FeatureMatrix);
+                ClassicAssert.IsTrue(compos.Diacritics.Contains(ss.Diacritics["+"] as Diacritic));
 
-                Assert.AreSame(ss.BaseSymbols["a"], list[0]);
-                Assert.AreSame(ss.BaseSymbols["b"], list[1]);
-                Assert.AreEqual(ss.BaseSymbols["c"].FeatureMatrix, list[2].FeatureMatrix);
+                ClassicAssert.AreSame(ss.BaseSymbols["a"], list[0]);
+                ClassicAssert.AreSame(ss.BaseSymbols["b"], list[1]);
+                ClassicAssert.AreEqual(ss.BaseSymbols["c"].FeatureMatrix, list[2].FeatureMatrix);
         }
 
         [Test]
@@ -224,16 +220,16 @@ namespace Phonix.Test
 
                 var list = ss.SplitSymbols("acac+");
 
-                Assert.AreEqual(4, list.Count);
-                Assert.IsTrue(list[3] is CompositeSymbol);
+                ClassicAssert.AreEqual(4, list.Count);
+                ClassicAssert.IsTrue(list[3] is CompositeSymbol);
 
                 var compos = list[3] as CompositeSymbol;
-                Assert.AreSame(ss.BaseSymbols["c"].FeatureMatrix, compos.BaseSymbol.FeatureMatrix);
-                Assert.IsTrue(compos.Diacritics.Contains(ss.Diacritics["+"] as Diacritic));
+                ClassicAssert.AreSame(ss.BaseSymbols["c"].FeatureMatrix, compos.BaseSymbol.FeatureMatrix);
+                ClassicAssert.IsTrue(compos.Diacritics.Contains(ss.Diacritics["+"] as Diacritic));
 
-                Assert.AreSame(ss.BaseSymbols["a"], list[0]);
-                Assert.AreSame(ss.BaseSymbols["c"], list[1]);
-                Assert.AreEqual(ss.BaseSymbols["a"], list[2]);
+                ClassicAssert.AreSame(ss.BaseSymbols["a"], list[0]);
+                ClassicAssert.AreSame(ss.BaseSymbols["c"], list[1]);
+                ClassicAssert.AreEqual(ss.BaseSymbols["a"], list[2]);
         }
 
         [Test]
@@ -248,14 +244,13 @@ namespace Phonix.Test
             var aPlusFm = new FeatureMatrix(aPlusFvs);
 
             Symbol aPlus = ss.Spell(aPlusFm);
-            Assert.IsTrue(aPlus is CompositeSymbol);
-            Assert.AreEqual("a+", aPlus.Label);
-            Assert.AreSame(SymbolTest.SymbolA, (aPlus as CompositeSymbol).BaseSymbol);
-            Assert.IsTrue((aPlus as CompositeSymbol).Diacritics.Contains(ss.Diacritics["+"] as Diacritic));
+            ClassicAssert.IsTrue(aPlus is CompositeSymbol);
+            ClassicAssert.AreEqual("a+", aPlus.Label);
+            ClassicAssert.AreSame(SymbolTest.SymbolA, (aPlus as CompositeSymbol).BaseSymbol);
+            ClassicAssert.IsTrue((aPlus as CompositeSymbol).Diacritics.Contains(ss.Diacritics["+"] as Diacritic));
         }
 
         [Test]
-        [ExpectedException(typeof(SpellingException))]
         public void SpellDiacriticException()
         {
             SymbolSet ss = GetTestSet();
@@ -266,8 +261,7 @@ namespace Phonix.Test
             notFoundFvs.Add(FeatureSetTest.GetTestSet().Get<ScalarFeature>("sc2").Value(5));
             var notFoundFm = new FeatureMatrix(notFoundFvs);
 
-            Symbol notFound = ss.Spell(notFoundFm);
-            Assert.Fail("Should have thrown SpellingException, got " + notFound);
+            Assert.Throws<SpellingException>(() => ss.Spell(notFoundFm));
         }
     }
 }

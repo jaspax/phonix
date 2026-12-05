@@ -22,10 +22,10 @@ namespace Phonix.Test
 
             CrashHandler.BuildReportFile(ex, new StringReader(inputData.ToString()));
 
-            Assert.IsTrue(File.Exists(CrashHandler.CrashReportFile));
+            ClassicAssert.IsTrue(File.Exists(CrashHandler.CrashReportFile));
 
             var fileInfo = new FileInfo(CrashHandler.CrashReportFile);
-            Assert.IsTrue(fileInfo.Length > 0);
+            ClassicAssert.IsTrue(fileInfo.Length > 0);
         }
 
         [Test]
@@ -36,7 +36,7 @@ namespace Phonix.Test
             {
                 Shell.TestCallback += callback;
                 int rv = Shell.Main();
-                Assert.AreEqual((int)Shell.ExitCode.BadArgument, rv);
+                ClassicAssert.AreEqual((int)Shell.ExitCode.BadArgument, rv);
             }
             finally
             {
@@ -52,7 +52,7 @@ namespace Phonix.Test
             {
                 Shell.TestCallback += callback;
                 int rv = Shell.Main();
-                Assert.AreEqual((int)Shell.ExitCode.ParseError, rv);
+                ClassicAssert.AreEqual((int)Shell.ExitCode.ParseError, rv);
             }
             finally
             {
@@ -68,7 +68,7 @@ namespace Phonix.Test
             {
                 Shell.TestCallback += callback;
                 int rv = Shell.Main();
-                Assert.AreEqual((int)Shell.ExitCode.FileNotFound, rv);
+                ClassicAssert.AreEqual((int)Shell.ExitCode.FileNotFound, rv);
             }
             finally
             {
@@ -84,7 +84,7 @@ namespace Phonix.Test
             {
                 Shell.TestCallback += callback;
                 int rv = Shell.Main();
-                Assert.AreEqual((int)Shell.ExitCode.FatalWarning, rv);
+                ClassicAssert.AreEqual((int)Shell.ExitCode.FatalWarning, rv);
             }
             finally
             {

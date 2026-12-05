@@ -19,14 +19,14 @@ namespace Phonix.Test
             bool hasNull = false;
             foreach (FeatureValue fv in test)
             {
-                Assert.AreSame(fv, FeatureMatrixTest.MatrixA[fv.Feature]);
+                ClassicAssert.AreSame(fv, FeatureMatrixTest.MatrixA[fv.Feature]);
                 if (fv == fv.Feature.NullValue)
                 {
                     hasNull = true;
                 }
             }
 
-            Assert.IsTrue(hasNull);
+            ClassicAssert.IsTrue(hasNull);
         }
 
         [Test]
@@ -35,17 +35,17 @@ namespace Phonix.Test
             var test = new MatrixMatcher(FeatureMatrixTest.MatrixA);
             var test2 = new MatrixMatcher(FeatureMatrixTest.MatrixB);
 
-            Assert.IsTrue(test.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA)), "test matches A");
-            Assert.IsFalse(test.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixB)), "test matches B");
-            Assert.IsFalse(test.Matches(null, new MutableSegment(FeatureMatrix.Empty)), "test matches empty");
+            ClassicAssert.IsTrue(test.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA)), "test matches A");
+            ClassicAssert.IsFalse(test.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixB)), "test matches B");
+            ClassicAssert.IsFalse(test.Matches(null, new MutableSegment(FeatureMatrix.Empty)), "test matches empty");
 
-            Assert.IsFalse(test2.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA)), "test2 matches A");
-            Assert.IsTrue(test2.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixB)), "test2 matches B");
-            Assert.IsFalse(test2.Matches(null, new MutableSegment(FeatureMatrix.Empty)), "test2 matches empty");
+            ClassicAssert.IsFalse(test2.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA)), "test2 matches A");
+            ClassicAssert.IsTrue(test2.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixB)), "test2 matches B");
+            ClassicAssert.IsFalse(test2.Matches(null, new MutableSegment(FeatureMatrix.Empty)), "test2 matches empty");
 
-            Assert.IsTrue(MatrixMatcher.AlwaysMatches.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA)), "ALWAYS matches A");
-            Assert.IsTrue(MatrixMatcher.AlwaysMatches.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixB)), "ALWAYS matches B");
-            Assert.IsTrue(MatrixMatcher.AlwaysMatches.Matches(null, new MutableSegment(FeatureMatrix.Empty)), "ALWAYS matches empty");
+            ClassicAssert.IsTrue(MatrixMatcher.AlwaysMatches.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA)), "ALWAYS matches A");
+            ClassicAssert.IsTrue(MatrixMatcher.AlwaysMatches.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixB)), "ALWAYS matches B");
+            ClassicAssert.IsTrue(MatrixMatcher.AlwaysMatches.Matches(null, new MutableSegment(FeatureMatrix.Empty)), "ALWAYS matches empty");
         }
 
         [Test]
@@ -57,18 +57,17 @@ namespace Phonix.Test
             var test = new MatrixMatcher(new IMatchable[] { un.VariableValue, sc.VariableValue });
             var ctx = new RuleContext();
 
-            Assert.IsTrue(test.Matches(ctx, new MutableSegment(FeatureMatrixTest.MatrixA)), "test matches A");
-            Assert.IsTrue(ctx.VariableFeatures.ContainsKey(un), "context has un value");
-            Assert.IsTrue(ctx.VariableFeatures.ContainsKey(sc), "context has sc value");
-            Assert.AreSame(FeatureMatrixTest.MatrixA[un], ctx.VariableFeatures[un], "context un equals A un");
-            Assert.AreSame(FeatureMatrixTest.MatrixA[sc], ctx.VariableFeatures[sc], "context sc equals A sc");
+            ClassicAssert.IsTrue(test.Matches(ctx, new MutableSegment(FeatureMatrixTest.MatrixA)), "test matches A");
+            ClassicAssert.IsTrue(ctx.VariableFeatures.ContainsKey(un), "context has un value");
+            ClassicAssert.IsTrue(ctx.VariableFeatures.ContainsKey(sc), "context has sc value");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA[un], ctx.VariableFeatures[un], "context un equals A un");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA[sc], ctx.VariableFeatures[sc], "context sc equals A sc");
 
-            Assert.IsFalse(test.Matches(ctx, new MutableSegment(FeatureMatrixTest.MatrixB)), "test matches B");
-            Assert.IsFalse(test.Matches(ctx, new MutableSegment(FeatureMatrix.Empty)), "test matches empty");
+            ClassicAssert.IsFalse(test.Matches(ctx, new MutableSegment(FeatureMatrixTest.MatrixB)), "test matches B");
+            ClassicAssert.IsFalse(test.Matches(ctx, new MutableSegment(FeatureMatrix.Empty)), "test matches empty");
         }
 
         [Test]
-        [ExpectedException(typeof(InvalidOperationException))]
         public void MatchVariableException()
         {
             var fs = FeatureSetTest.GetTestSet();
@@ -78,7 +77,8 @@ namespace Phonix.Test
 
             // this should throw InvalidOperationException since the context is
             // null and there are variables
-            test.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA));
+            Assert.Throws<InvalidOperationException>(
+                () => test.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA)));
         }
 
         [Test]
@@ -88,12 +88,12 @@ namespace Phonix.Test
             var node = fs.Get<NodeFeature>("Node1");
             var test = new MatrixMatcher(new IMatchable[] { node.ExistsValue });
 
-            Assert.IsTrue(test.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA)));
+            ClassicAssert.IsTrue(test.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA)));
 
             var node2 = fs.Get<NodeFeature>("Node2");
             var test2 = new MatrixMatcher(new IMatchable[] { node2.ExistsValue });
 
-            Assert.IsFalse(test2.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixB)));
+            ClassicAssert.IsFalse(test2.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixB)));
         }
 
         [Test]
@@ -104,12 +104,12 @@ namespace Phonix.Test
             var test = new MatrixMatcher(new IMatchable[] { node.VariableValue });
             var ctx = new RuleContext();
 
-            Assert.IsTrue(test.Matches(ctx, new MutableSegment(FeatureMatrixTest.MatrixA)), "test matches A");
-            Assert.IsTrue(ctx.VariableNodes.ContainsKey(node), "context has node value");
-            Assert.AreEqual(FeatureMatrixTest.MatrixA[node], ctx.VariableNodes[node], "context node equals A node");
+            ClassicAssert.IsTrue(test.Matches(ctx, new MutableSegment(FeatureMatrixTest.MatrixA)), "test matches A");
+            ClassicAssert.IsTrue(ctx.VariableNodes.ContainsKey(node), "context has node value");
+            ClassicAssert.AreEqual(FeatureMatrixTest.MatrixA[node], ctx.VariableNodes[node], "context node equals A node");
 
-            Assert.IsFalse(test.Matches(ctx, new MutableSegment(FeatureMatrixTest.MatrixB)), "test matches B");
-            Assert.IsFalse(test.Matches(ctx, new MutableSegment(FeatureMatrix.Empty)), "test matches empty");
+            ClassicAssert.IsFalse(test.Matches(ctx, new MutableSegment(FeatureMatrixTest.MatrixB)), "test matches B");
+            ClassicAssert.IsFalse(test.Matches(ctx, new MutableSegment(FeatureMatrix.Empty)), "test matches empty");
         }
 
     }

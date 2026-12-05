@@ -17,17 +17,17 @@ namespace Phonix.Test
 
             phono.FeatureSet.FeatureRedefined += (f1, f2) => 
             { 
-                Assert.Fail("Duplicate features: {0}, {1}", f1, f2);
+                Assert.Fail(String.Format("Duplicate features: {0}, {1}", f1, f2));
             };
 
             phono.SymbolSet.SymbolRedefined += (s1, s2) => 
             { 
-                Assert.Fail("Redefined symbols: {0}, {1}", s1, s2);
+                Assert.Fail(String.Format("Redefined symbols: {0}, {1}", s1, s2));
             };
 
             phono.SymbolSet.SymbolDuplicate += (s1, s2) => 
             { 
-                Assert.Fail("Duplicate symbols: {0}, {1}", s1, s2);
+                Assert.Fail(String.Format("Duplicate symbols: {0}, {1}", s1, s2));
             };
 
             foreach (var res in resources)
@@ -88,9 +88,9 @@ namespace Phonix.Test
             var ipaParser = PhonixParser.FileParser("std.symbols.ipa");
             ipaParser.Parse(ipa);
 
-            Assert.IsTrue(ascii.SymbolSet.BaseSymbols.Count > 0);
-            Assert.IsTrue(ascii.SymbolSet.Diacritics.Count == 0);
-            Assert.AreEqual(ascii.SymbolSet.Count, ipa.SymbolSet.Count);
+            ClassicAssert.IsTrue(ascii.SymbolSet.BaseSymbols.Count > 0);
+            ClassicAssert.IsTrue(ascii.SymbolSet.Diacritics.Count == 0);
+            ClassicAssert.AreEqual(ascii.SymbolSet.Count, ipa.SymbolSet.Count);
             foreach (Symbol s in ascii.SymbolSet)
             {
                 try
@@ -100,7 +100,7 @@ namespace Phonix.Test
                 }
                 catch (SpellingException)
                 {
-                    Assert.Fail("No match in ipa for {0} {1}", s, s.FeatureMatrix);
+                    Assert.Fail(String.Format("No match in ipa for {0} {1}", s, s.FeatureMatrix));
                 }
             }
         }
@@ -124,12 +124,12 @@ namespace Phonix.Test
             var ipaParser = PhonixParser.FileParser("std.symbols.ipa.diacritics");
             ipaParser.Parse(ipa);
 
-            Assert.IsTrue(ascii.SymbolSet.BaseSymbols.Count == 0);
-            Assert.IsTrue(ascii.SymbolSet.Diacritics.Count > 0);
-            Assert.AreEqual(ascii.SymbolSet.Count, ipa.SymbolSet.Count);
+            ClassicAssert.IsTrue(ascii.SymbolSet.BaseSymbols.Count == 0);
+            ClassicAssert.IsTrue(ascii.SymbolSet.Diacritics.Count > 0);
+            ClassicAssert.AreEqual(ascii.SymbolSet.Count, ipa.SymbolSet.Count);
             foreach (Diacritic d in ascii.SymbolSet.Diacritics.Values)
             {
-                Assert.AreEqual(1, 
+                ClassicAssert.AreEqual(1, 
                         ipa.SymbolSet.Diacritics.Values.Where(s => s.FeatureMatrix.Equals(d.FeatureMatrix)).Count());
             }
         }

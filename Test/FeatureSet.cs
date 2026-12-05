@@ -44,7 +44,7 @@ namespace Phonix.Test
             var f = new FeatureTest.TestFeature("test");
             fs.Add(f);
 
-            Assert.IsTrue(fs.Has<FeatureTest.TestFeature>("test"));
+            ClassicAssert.IsTrue(fs.Has<FeatureTest.TestFeature>("test"));
         }
 
         [Test]
@@ -65,20 +65,20 @@ namespace Phonix.Test
 
             foreach (var f in Features)
             {
-                Assert.IsTrue(fs.Has<Feature>(f.Name));
+                ClassicAssert.IsTrue(fs.Has<Feature>(f.Name));
             }
 
-            Assert.IsTrue(fs.Has<UnaryFeature>("un"));
-            Assert.IsFalse(fs.Has<BinaryFeature>("un"));
-            Assert.IsFalse(fs.Has<ScalarFeature>("un"));
+            ClassicAssert.IsTrue(fs.Has<UnaryFeature>("un"));
+            ClassicAssert.IsFalse(fs.Has<BinaryFeature>("un"));
+            ClassicAssert.IsFalse(fs.Has<ScalarFeature>("un"));
 
-            Assert.IsFalse(fs.Has<UnaryFeature>("bn"));
-            Assert.IsTrue(fs.Has<BinaryFeature>("bn"));
-            Assert.IsFalse(fs.Has<ScalarFeature>("bn"));
+            ClassicAssert.IsFalse(fs.Has<UnaryFeature>("bn"));
+            ClassicAssert.IsTrue(fs.Has<BinaryFeature>("bn"));
+            ClassicAssert.IsFalse(fs.Has<ScalarFeature>("bn"));
 
-            Assert.IsFalse(fs.Has<UnaryFeature>("sc"));
-            Assert.IsFalse(fs.Has<BinaryFeature>("sc"));
-            Assert.IsTrue(fs.Has<ScalarFeature>("sc"));
+            ClassicAssert.IsFalse(fs.Has<UnaryFeature>("sc"));
+            ClassicAssert.IsFalse(fs.Has<BinaryFeature>("sc"));
+            ClassicAssert.IsTrue(fs.Has<ScalarFeature>("sc"));
         }
 
         [Test]
@@ -88,26 +88,26 @@ namespace Phonix.Test
 
             foreach (var f in Features)
             {
-                Assert.AreSame(f, fs.Get<Feature>(f.Name));
+                ClassicAssert.AreSame(f, fs.Get<Feature>(f.Name));
 
                 switch (f.Name[0])
                 {
                     case 'u':
-                        Assert.AreSame(f, fs.Get<UnaryFeature>(f.Name));
+                        ClassicAssert.AreSame(f, fs.Get<UnaryFeature>(f.Name));
                         Util.AssertThrow<FeatureTypeException>(() => { fs.Get<BinaryFeature>(f.Name); });
                         Util.AssertThrow<FeatureTypeException>(() => { fs.Get<ScalarFeature>(f.Name); });
                         break;
 
                     case 'b':
                         Util.AssertThrow<FeatureTypeException>(() => { fs.Get<UnaryFeature>(f.Name); });
-                        Assert.AreSame(f, fs.Get<BinaryFeature>(f.Name));
+                        ClassicAssert.AreSame(f, fs.Get<BinaryFeature>(f.Name));
                         Util.AssertThrow<FeatureTypeException>(() => { fs.Get<ScalarFeature>(f.Name); });
                         break;
 
                     case 's':
                         Util.AssertThrow<FeatureTypeException>(() => { fs.Get<UnaryFeature>(f.Name); });
                         Util.AssertThrow<FeatureTypeException>(() => { fs.Get<BinaryFeature>(f.Name); });
-                        Assert.AreSame(f, fs.Get<ScalarFeature>(f.Name));
+                        ClassicAssert.AreSame(f, fs.Get<ScalarFeature>(f.Name));
                         break;
 
                     default:
@@ -128,14 +128,14 @@ namespace Phonix.Test
             var flist = new List<Feature>();
             foreach (Feature x in fs)
             {
-                Assert.IsFalse(flist.Contains(x));
+                ClassicAssert.IsFalse(flist.Contains(x));
                 flist.Add(x);
                 count++;
             }
 
             // the expected length is the length of Features, plus the one we
             // added, plus the three nodes.
-            Assert.AreEqual(Features.Length + 1 + 3, flist.Count);
+            ClassicAssert.AreEqual(Features.Length + 1 + 3, flist.Count);
         }
 
         [Test]
@@ -150,8 +150,8 @@ namespace Phonix.Test
             var bf = new BinaryFeature("test");
             fs.Add(bf);
 
-            Assert.AreEqual(1, calledDefined);
-            Assert.AreSame(bf, gotFeature);
+            ClassicAssert.AreEqual(1, calledDefined);
+            ClassicAssert.AreSame(bf, gotFeature);
         }
 
         [Test]
@@ -177,15 +177,15 @@ namespace Phonix.Test
             fs.Add(oldTest);
             fs.Add(bf);
 
-            Assert.AreEqual(1, calledRedefined);
-            Assert.IsTrue(gotTest);
-            Assert.AreSame(bf, gotFeature);
+            ClassicAssert.AreEqual(1, calledRedefined);
+            ClassicAssert.IsTrue(gotTest);
+            ClassicAssert.AreSame(bf, gotFeature);
 
             // check that adding an identical feature doesn't result in overwrite
             fs.Add(bf2);
 
-            Assert.AreEqual(1, calledRedefined);
-            Assert.AreSame(fs.Get<Feature>(bf.Name), bf);
+            ClassicAssert.AreEqual(1, calledRedefined);
+            ClassicAssert.AreSame(fs.Get<Feature>(bf.Name), bf);
         }
     }
 }

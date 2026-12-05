@@ -20,47 +20,47 @@ namespace Phonix.Test
         {
             var tier = new Tier("test", new Tier[] {});
 
-            Assert.AreEqual("test", tier.Name);
-            Assert.AreEqual(0, tier.Parents.Count());
-            Assert.AreEqual(0, tier.Children.Count());
+            ClassicAssert.AreEqual("test", tier.Name);
+            ClassicAssert.AreEqual(0, tier.Parents.Count());
+            ClassicAssert.AreEqual(0, tier.Children.Count());
 
             var tier2 = new Tier("test2", new Tier[] { tier });
-            Assert.AreEqual("test2", tier2.Name);
-            Assert.AreEqual(0, tier2.Parents.Count());
-            Assert.AreEqual(1, tier2.Children.Count());
+            ClassicAssert.AreEqual("test2", tier2.Name);
+            ClassicAssert.AreEqual(0, tier2.Parents.Count());
+            ClassicAssert.AreEqual(1, tier2.Children.Count());
 
             // the original tier should now have a parent
-            Assert.AreEqual(1, tier.Parents.Count());
+            ClassicAssert.AreEqual(1, tier.Parents.Count());
         }
 
         [Test]
         public void HasParent()
         {
-            Assert.IsTrue(Bottom.HasParent(MidA));
-            Assert.IsTrue(Bottom.HasParent(MidB));
-            Assert.IsTrue(MidA.HasParent(Top));
-            Assert.IsTrue(MidB.HasParent(Top));
+            ClassicAssert.IsTrue(Bottom.HasParent(MidA));
+            ClassicAssert.IsTrue(Bottom.HasParent(MidB));
+            ClassicAssert.IsTrue(MidA.HasParent(Top));
+            ClassicAssert.IsTrue(MidB.HasParent(Top));
 
-            Assert.IsFalse(Bottom.HasParent(Top));
-            Assert.IsFalse(Top.HasParent(Bottom));
-            Assert.IsFalse(Top.HasParent(MidA));
-            Assert.IsFalse(Top.HasParent(MidB));
-            Assert.IsFalse(Top.HasParent(null));
+            ClassicAssert.IsFalse(Bottom.HasParent(Top));
+            ClassicAssert.IsFalse(Top.HasParent(Bottom));
+            ClassicAssert.IsFalse(Top.HasParent(MidA));
+            ClassicAssert.IsFalse(Top.HasParent(MidB));
+            ClassicAssert.IsFalse(Top.HasParent(null));
         }
 
         [Test]
         public void HasChild()
         {
-            Assert.IsTrue(Top.HasChild(MidA));
-            Assert.IsTrue(Top.HasChild(MidB));
-            Assert.IsTrue(MidA.HasChild(Bottom));
-            Assert.IsTrue(MidB.HasChild(Bottom));
+            ClassicAssert.IsTrue(Top.HasChild(MidA));
+            ClassicAssert.IsTrue(Top.HasChild(MidB));
+            ClassicAssert.IsTrue(MidA.HasChild(Bottom));
+            ClassicAssert.IsTrue(MidB.HasChild(Bottom));
 
-            Assert.IsFalse(Top.HasChild(Bottom));
-            Assert.IsFalse(Bottom.HasChild(Top));
-            Assert.IsFalse(Bottom.HasChild(MidA));
-            Assert.IsFalse(Bottom.HasChild(MidB));
-            Assert.IsFalse(Bottom.HasChild(null));
+            ClassicAssert.IsFalse(Top.HasChild(Bottom));
+            ClassicAssert.IsFalse(Bottom.HasChild(Top));
+            ClassicAssert.IsFalse(Bottom.HasChild(MidA));
+            ClassicAssert.IsFalse(Bottom.HasChild(MidB));
+            ClassicAssert.IsFalse(Bottom.HasChild(null));
         }
 
         [Test]
@@ -71,25 +71,25 @@ namespace Phonix.Test
             var midB = new Segment(MidB, FeatureMatrix.Empty, new Segment[] { bottom });
             var top = new Segment(Top, FeatureMatrix.Empty, new Segment[] { midA, midB });
 
-            Assert.IsFalse(Bottom.AncestorMatcher.Matches(null, bottom));
-            Assert.IsTrue(MidA.AncestorMatcher.Matches(null, bottom));
-            Assert.IsTrue(MidB.AncestorMatcher.Matches(null, bottom));
-            Assert.IsTrue(Top.AncestorMatcher.Matches(null, bottom));
+            ClassicAssert.IsFalse(Bottom.AncestorMatcher.Matches(null, bottom));
+            ClassicAssert.IsTrue(MidA.AncestorMatcher.Matches(null, bottom));
+            ClassicAssert.IsTrue(MidB.AncestorMatcher.Matches(null, bottom));
+            ClassicAssert.IsTrue(Top.AncestorMatcher.Matches(null, bottom));
 
-            Assert.IsFalse(Bottom.AncestorMatcher.Matches(null, midA));
-            Assert.IsFalse(MidA.AncestorMatcher.Matches(null, midA));
-            Assert.IsFalse(MidB.AncestorMatcher.Matches(null, midA));
-            Assert.IsTrue(Top.AncestorMatcher.Matches(null, midA));
+            ClassicAssert.IsFalse(Bottom.AncestorMatcher.Matches(null, midA));
+            ClassicAssert.IsFalse(MidA.AncestorMatcher.Matches(null, midA));
+            ClassicAssert.IsFalse(MidB.AncestorMatcher.Matches(null, midA));
+            ClassicAssert.IsTrue(Top.AncestorMatcher.Matches(null, midA));
 
-            Assert.IsFalse(Bottom.AncestorMatcher.Matches(null, midB));
-            Assert.IsFalse(MidA.AncestorMatcher.Matches(null, midB));
-            Assert.IsFalse(MidB.AncestorMatcher.Matches(null, midB));
-            Assert.IsTrue(Top.AncestorMatcher.Matches(null, midB));
+            ClassicAssert.IsFalse(Bottom.AncestorMatcher.Matches(null, midB));
+            ClassicAssert.IsFalse(MidA.AncestorMatcher.Matches(null, midB));
+            ClassicAssert.IsFalse(MidB.AncestorMatcher.Matches(null, midB));
+            ClassicAssert.IsTrue(Top.AncestorMatcher.Matches(null, midB));
 
-            Assert.IsFalse(Bottom.AncestorMatcher.Matches(null, top));
-            Assert.IsFalse(MidA.AncestorMatcher.Matches(null, top));
-            Assert.IsFalse(MidB.AncestorMatcher.Matches(null, top));
-            Assert.IsFalse(Top.AncestorMatcher.Matches(null, top));
+            ClassicAssert.IsFalse(Bottom.AncestorMatcher.Matches(null, top));
+            ClassicAssert.IsFalse(MidA.AncestorMatcher.Matches(null, top));
+            ClassicAssert.IsFalse(MidB.AncestorMatcher.Matches(null, top));
+            ClassicAssert.IsFalse(Top.AncestorMatcher.Matches(null, top));
         }
     }
 }

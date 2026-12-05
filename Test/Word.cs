@@ -45,7 +45,7 @@ namespace Phonix.Test
         public void Ctor()
         {
             var word = GetTestWord();
-            Assert.IsNotNull(word);
+            ClassicAssert.IsNotNull(word);
         }
 
         [Test]
@@ -54,16 +54,16 @@ namespace Phonix.Test
             var word = GetTestWord();
 
             var iter = word.Slice(Direction.Rightward).GetEnumerator();
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreEqual("abc", SpellSlice(iter.Current));
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreEqual("abc", SpellSlice(iter.Current));
             
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreEqual("bc", SpellSlice(iter.Current));
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreEqual("bc", SpellSlice(iter.Current));
             
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreEqual("c", SpellSlice(iter.Current));
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreEqual("c", SpellSlice(iter.Current));
 
-            Assert.IsFalse(iter.MoveNext());
+            ClassicAssert.IsFalse(iter.MoveNext());
         }
 
         [Test]
@@ -72,16 +72,16 @@ namespace Phonix.Test
             var word = GetTestWord();
 
             var iter = word.Slice(Direction.Leftward).GetEnumerator();
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreEqual("c", SpellSlice(iter.Current));
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreEqual("c", SpellSlice(iter.Current));
             
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreEqual("bc", SpellSlice(iter.Current));
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreEqual("bc", SpellSlice(iter.Current));
             
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreEqual("abc", SpellSlice(iter.Current));
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreEqual("abc", SpellSlice(iter.Current));
 
-            Assert.IsFalse(iter.MoveNext());
+            ClassicAssert.IsFalse(iter.MoveNext());
         }
 
         [Test]
@@ -95,13 +95,13 @@ namespace Phonix.Test
             var filter = new MatrixMatcher(fm);
 
             var iter = word.Slice(Direction.Rightward, filter).GetEnumerator();
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreEqual("ac", SpellSlice(iter.Current));
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreEqual("ac", SpellSlice(iter.Current));
             
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreEqual("c", SpellSlice(iter.Current));
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreEqual("c", SpellSlice(iter.Current));
             
-            Assert.IsFalse(iter.MoveNext());
+            ClassicAssert.IsFalse(iter.MoveNext());
         }
 
         [Test]
@@ -115,13 +115,13 @@ namespace Phonix.Test
             var filter = new MatrixMatcher(fm);
 
             var iter = word.Slice(Direction.Leftward, filter).GetEnumerator();
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreEqual("c", SpellSlice(iter.Current));
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreEqual("c", SpellSlice(iter.Current));
             
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreEqual("ac", SpellSlice(iter.Current));
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreEqual("ac", SpellSlice(iter.Current));
             
-            Assert.IsFalse(iter.MoveNext());
+            ClassicAssert.IsFalse(iter.MoveNext());
         }
 
         [Test]
@@ -134,10 +134,10 @@ namespace Phonix.Test
             var slice = iter.Current;
             var sliceIter = slice.GetEnumerator();
 
-            Assert.IsTrue(WordBoundary.Left.Matches(null, sliceIter), "left boundary matches at first segment");
-            Assert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixA, sliceIter.Current.Matrix, "next iter is A");
-            Assert.IsFalse(WordBoundary.Left.Matches(null, sliceIter), "left boundary doesn't match after first segment");
+            ClassicAssert.IsTrue(WordBoundary.Left.Matches(null, sliceIter), "left boundary matches at first segment");
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA, sliceIter.Current.Matrix, "next iter is A");
+            ClassicAssert.IsFalse(WordBoundary.Left.Matches(null, sliceIter), "left boundary doesn't match after first segment");
         }
 
         [Test]
@@ -152,10 +152,10 @@ namespace Phonix.Test
             var sliceIter = slice.GetEnumerator();
             sliceIter.MoveNext();
 
-            Assert.IsFalse(WordBoundary.Right.Matches(null, sliceIter), "right boundary doesn't match before last segment");
-            Assert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix, "next iter is C");
-            Assert.IsTrue(WordBoundary.Right.Matches(null, sliceIter), "right boundary matches at last segment");
+            ClassicAssert.IsFalse(WordBoundary.Right.Matches(null, sliceIter), "right boundary doesn't match before last segment");
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix, "next iter is C");
+            ClassicAssert.IsTrue(WordBoundary.Right.Matches(null, sliceIter), "right boundary matches at last segment");
         }
 
         [Test]
@@ -171,10 +171,10 @@ namespace Phonix.Test
             var slice = iter.Current;
             var sliceIter = slice.GetEnumerator();
 
-            Assert.IsTrue(WordBoundary.Left.Matches(null, sliceIter), "left boundary matches at first segment");
-            Assert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixB, sliceIter.Current.Matrix, "next iter is B");
-            Assert.IsFalse(WordBoundary.Left.Matches(null, sliceIter), "left boundary doesn't match after first segment");
+            ClassicAssert.IsTrue(WordBoundary.Left.Matches(null, sliceIter), "left boundary matches at first segment");
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixB, sliceIter.Current.Matrix, "next iter is B");
+            ClassicAssert.IsFalse(WordBoundary.Left.Matches(null, sliceIter), "left boundary doesn't match after first segment");
         }
 
         [Test]
@@ -191,10 +191,10 @@ namespace Phonix.Test
             var sliceIter = slice.GetEnumerator();
             sliceIter.MoveNext();
 
-            Assert.IsFalse(WordBoundary.Right.Matches(null, sliceIter), "right boundary doesn't match before last segment");
-            Assert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixB, sliceIter.Current.Matrix, "next iter is B");
-            Assert.IsTrue(WordBoundary.Right.Matches(null, sliceIter), "right boundary matches at last segment");
+            ClassicAssert.IsFalse(WordBoundary.Right.Matches(null, sliceIter), "right boundary doesn't match before last segment");
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixB, sliceIter.Current.Matrix, "next iter is B");
+            ClassicAssert.IsTrue(WordBoundary.Right.Matches(null, sliceIter), "right boundary matches at last segment");
         }
     }
 }

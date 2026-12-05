@@ -9,7 +9,10 @@ using System.Threading;
 // this class contains a wrapper for invocation of the phonix executable. it
 // supports a fluent interface for building up the phonix file and executing
 // it, as well as a variety of methods for validating its input and output.
-// this is only really expected to work on linux right now.
+//
+// the executable under test is the one built alongside this assembly (copied
+// here by the project reference to Core/Phonix.csproj), unless the PHONIX_EXE
+// environment variable names a different one.
 
 namespace Phonix.TestE2E
 {
@@ -27,6 +30,39 @@ namespace Phonix.TestE2E
         {
             get;
             private set;
+        }
+
+        // path of the phonix executable under test
+        internal static string PhonixExe
+        {
+            get
+            {
+                var fromEnv = Environment.GetEnvironmentVariable("PHONIX_EXE");
+                if (!String.IsNullOrEmpty(fromEnv))
+                {
+                    return fromEnv;
+                }
+                var exeName = OperatingSystem.IsWindows() ? "phonix.exe" : "phonix";
+                return Path.Combine(AppContext.BaseDirectory, exeName);
+            }
+        }
+
+        // the root of the source repository, for locating fixtures such as examples/
+        internal static string RepoRoot
+        {
+            get
+            {
+                var dir = new DirectoryInfo(AppContext.BaseDirectory);
+                while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Phonix.slnx")))
+                {
+                    dir = dir.Parent;
+                }
+                if (dir == null)
+                {
+                    throw new InvalidOperationException("Can't find repository root above " + AppContext.BaseDirectory);
+                }
+                return dir.FullName;
+            }
         }
 
         internal PhonixWrapper()
@@ -82,7 +118,7 @@ namespace Phonix.TestE2E
             File.WriteAllText(PhonixFileName, fileContents.ToString());
 
             var psi = new ProcessStartInfo();
-            psi.FileName = "phonix";
+            psi.FileName = PhonixExe;
             psi.Arguments = String.Format("{0} {1}", PhonixFileName, arguments);
             psi.RedirectStandardInput = true;
             psi.RedirectStandardOutput = true;
@@ -115,7 +151,7 @@ namespace Phonix.TestE2E
             {
                 throw new InvalidOperationException("Must first End() previous instance in PhonixWrapper");
             }
-            phonixProcess = Process.Start("phonix", String.Format("{0} -i {1} -o {2}", PhonixFileName, inputFilename, outputFilename));
+            phonixProcess = Process.Start(PhonixExe, String.Format("{0} -i {1} -o {2}", PhonixFileName, inputFilename, outputFilename));
             return this;
         }
 
@@ -149,7 +185,7 @@ namespace Phonix.TestE2E
             phonixProcess.StandardInput.Flush();
 
             string actualOut = phonixProcess.StandardOutput.ReadLine();
-            Assert.AreEqual(expectedOut, actualOut);
+            ClassicAssert.AreEqual(expectedOut, actualOut);
 
             return this;
         }
@@ -161,7 +197,7 @@ namespace Phonix.TestE2E
                 throw new InvalidOperationException("No instance of phonix is started");
             }
             string actualWarning = phonixProcess.StandardError.ReadLine();
-            Assert.AreEqual(expectedWarning, actualWarning);
+            ClassicAssert.AreEqual(expectedWarning, actualWarning);
 
             return this;
         }
@@ -178,16 +214,16 @@ namespace Phonix.TestE2E
             foreach (string expectedErr in expectedErrors)
             {
                 string actualErr = phonixProcess.StandardError.ReadLine();
-                Assert.AreEqual(expectedErr, actualErr);
+                ClassicAssert.AreEqual(expectedErr, actualErr);
                 hasError = true;
             }
             if (hasError)
             {
                 string lastErr = phonixProcess.StandardError.ReadLine();
-                Assert.AreEqual(String.Format("Parsing errors in {0}", lastErrorFile), lastErr);
+                ClassicAssert.AreEqual(String.Format("Parsing errors in {0}", lastErrorFile), lastErr);
             }
 
-            Assert.AreEqual(null, phonixProcess.StandardError.ReadLine(), "Unexpected errors in stderr");
+            ClassicAssert.AreEqual(null, phonixProcess.StandardError.ReadLine(), "Unexpected errors in stderr");
 
             return this;
         }
@@ -201,9 +237,9 @@ namespace Phonix.TestE2E
             {
                 string testLine = test.ReadLine();
                 string expectedLine = expected.ReadLine();
-                Assert.AreEqual(expectedLine, testLine);
+                ClassicAssert.AreEqual(expectedLine, testLine);
             }
-            Assert.AreEqual(expected.EndOfStream, test.EndOfStream);
+            ClassicAssert.AreEqual(expected.EndOfStream, test.EndOfStream);
         }
 
         internal void ValidateSyllableRule(string input, string syllableOutput)
@@ -214,7 +250,7 @@ namespace Phonix.TestE2E
             phonixProcess.StandardError.ReadLine(); // ignore the first line
             string actualSyllableOutput = phonixProcess.StandardError.ReadLine().Trim();
 
-            Assert.AreEqual(syllableOutput, actualSyllableOutput);
+            ClassicAssert.AreEqual(syllableOutput, actualSyllableOutput);
 
             phonixProcess.StandardError.ReadLine(); // ignore the blank line that follows
             phonixProcess.StandardOutput.ReadLine(); // read the actual output

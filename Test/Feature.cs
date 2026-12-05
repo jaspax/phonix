@@ -25,15 +25,15 @@ namespace Phonix.Test
         {
             Feature f = new TestFeature(TEST);
 
-            Assert.AreEqual(TEST, f.Name);
-            Assert.AreEqual(f.Name, f.ToString());
+            ClassicAssert.AreEqual(TEST, f.Name);
+            ClassicAssert.AreEqual(f.Name, f.ToString());
 
-            Assert.IsNotNull(f.NullValue);
-            Assert.AreSame(f, ((FeatureValue) f.NullValue).Feature);
-            Assert.AreEqual("*" + TEST, f.NullValue.ToString());
+            ClassicAssert.IsNotNull(f.NullValue);
+            ClassicAssert.AreSame(f, ((FeatureValue) f.NullValue).Feature);
+            ClassicAssert.AreEqual("*" + TEST, f.NullValue.ToString());
 
-            Assert.IsNotNull(f.VariableValue);
-            Assert.AreEqual("$" + TEST, f.VariableValue.ToString());
+            ClassicAssert.IsNotNull(f.VariableValue);
+            ClassicAssert.AreEqual("$" + TEST, f.VariableValue.ToString());
         }
 
         [Test]
@@ -41,9 +41,9 @@ namespace Phonix.Test
         {
             UnaryFeature f = new UnaryFeature(TEST);
 
-            Assert.IsNotNull(f.Value);
-            Assert.AreSame(f, f.Value.Feature);
-            Assert.AreEqual(TEST, f.Value.ToString());
+            ClassicAssert.IsNotNull(f.Value);
+            ClassicAssert.AreSame(f, f.Value.Feature);
+            ClassicAssert.AreEqual(TEST, f.Value.ToString());
         }
 
         [Test]
@@ -51,13 +51,13 @@ namespace Phonix.Test
         {
             BinaryFeature f = new BinaryFeature(TEST);
 
-            Assert.IsNotNull(f.PlusValue);
-            Assert.AreSame(f, f.PlusValue.Feature);
-            Assert.AreEqual("+" + TEST, f.PlusValue.ToString());
+            ClassicAssert.IsNotNull(f.PlusValue);
+            ClassicAssert.AreSame(f, f.PlusValue.Feature);
+            ClassicAssert.AreEqual("+" + TEST, f.PlusValue.ToString());
 
-            Assert.IsNotNull(f.MinusValue);
-            Assert.AreSame(f, f.MinusValue.Feature);
-            Assert.AreEqual("-" + TEST, f.MinusValue.ToString());
+            ClassicAssert.IsNotNull(f.MinusValue);
+            ClassicAssert.AreSame(f, f.MinusValue.Feature);
+            ClassicAssert.AreEqual("-" + TEST, f.MinusValue.ToString());
         }
 
         [Test]
@@ -67,13 +67,13 @@ namespace Phonix.Test
             const int value = 3;
 
             var fv = f.Value(value);
-            Assert.IsNotNull(fv);
-            Assert.AreSame(f, fv.Feature);
-            Assert.AreEqual(String.Format("{0}={1}", TEST, value), fv.ToString());
+            ClassicAssert.IsNotNull(fv);
+            ClassicAssert.AreSame(f, fv.Feature);
+            ClassicAssert.AreEqual(String.Format("{0}={1}", TEST, value), fv.ToString());
 
             var fv2 = f.Value(value);
-            Assert.IsNotNull(fv2);
-            Assert.AreSame(fv, fv2);
+            ClassicAssert.IsNotNull(fv2);
+            ClassicAssert.AreSame(fv, fv2);
         }
 
         [Test]
@@ -83,8 +83,8 @@ namespace Phonix.Test
             int max = 3;
             ScalarFeature f = new ScalarFeature(TEST, min, max);
 
-            Assert.AreEqual(min, f.Min);
-            Assert.AreEqual(max, f.Max.Value);
+            ClassicAssert.AreEqual(min, f.Min);
+            ClassicAssert.AreEqual(max, f.Max.Value);
 
             for (int i = min - 1; i < max + 1; i++)
             {
@@ -93,17 +93,17 @@ namespace Phonix.Test
                     var fv = f.Value(i);
                     if (i < min || i > max)
                     {
-                        Assert.Fail("should have thrown exception, i={0}", i);
+                        Assert.Fail(String.Format("should have thrown exception, i={0}", i));
                     }
-                    Assert.IsNotNull(fv);
-                    Assert.AreSame(f, fv.Feature);
-                    Assert.AreEqual(String.Format("{0}={1}", TEST, i), fv.ToString());
+                    ClassicAssert.IsNotNull(fv);
+                    ClassicAssert.AreSame(f, fv.Feature);
+                    ClassicAssert.AreEqual(String.Format("{0}={1}", TEST, i), fv.ToString());
                 }
                 catch (ScalarValueRangeException ex)
                 {
                     if (i >= min && i <= max)
                     {
-                        Assert.Fail("should not have thrown exception: {0}", ex.Message);
+                        Assert.Fail(String.Format("should not have thrown exception: {0}", ex.Message));
                     }
                 }
             }
@@ -129,10 +129,10 @@ namespace Phonix.Test
             };
             NodeFeature node = new NodeFeature(TEST, flist);
 
-            Assert.AreEqual(node.Name, TEST);
+            ClassicAssert.AreEqual(node.Name, TEST);
 
             var exists = node.ExistsValue;
-            Assert.IsNotNull(exists);
+            ClassicAssert.IsNotNull(exists);
         }
     }
 }

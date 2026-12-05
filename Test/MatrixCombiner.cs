@@ -19,13 +19,13 @@ namespace Phonix.Test
             bool hasNull = false;
             foreach (FeatureValue fv in combo)
             {
-                Assert.AreSame(fv, FeatureMatrixTest.MatrixA[fv.Feature]);
+                ClassicAssert.AreSame(fv, FeatureMatrixTest.MatrixA[fv.Feature]);
                 if (fv == fv.Feature.NullValue)
                 {
                     hasNull = true;
                 }
             }
-            Assert.IsTrue(hasNull);
+            ClassicAssert.IsTrue(hasNull);
         }
 
         [Test]
@@ -37,7 +37,7 @@ namespace Phonix.Test
             var seg = new MutableSegment(FeatureMatrix.Empty);
             combo.Combine(null, seg);
 
-            Assert.IsTrue(FeatureMatrixTest.MatrixA.Equals(seg.Matrix), "combo with populated matrix");
+            ClassicAssert.IsTrue(FeatureMatrixTest.MatrixA.Equals(seg.Matrix), "combo with populated matrix");
         }
 
         [Test]
@@ -47,7 +47,7 @@ namespace Phonix.Test
             // matrix
             var seg = new MutableSegment(FeatureMatrixTest.MatrixA);
             MatrixCombiner.NullCombiner.Combine(null, seg);
-            Assert.AreSame(FeatureMatrixTest.MatrixA, seg.Matrix);
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA, seg.Matrix);
         }
 
         [Test]
@@ -59,7 +59,7 @@ namespace Phonix.Test
             var seg = new MutableSegment(FeatureMatrixTest.MatrixA);
             empty.Combine(null, seg);
 
-            Assert.IsTrue(FeatureMatrixTest.MatrixA.Equals(seg.Matrix), "combo with empty matrix");
+            ClassicAssert.IsTrue(FeatureMatrixTest.MatrixA.Equals(seg.Matrix), "combo with empty matrix");
         }
 
         [Test]
@@ -83,7 +83,7 @@ namespace Phonix.Test
             foreach (var f in fs)
             {
                 if (f is NodeFeature) continue;
-                Assert.AreSame(f.NullValue, seg.Matrix[f]);
+                ClassicAssert.AreSame(f.NullValue, seg.Matrix[f]);
             }
         }
 
@@ -101,19 +101,18 @@ namespace Phonix.Test
             var seg = new MutableSegment(FeatureMatrixTest.MatrixB);
             test.Combine(ctx, seg);
 
-            Assert.AreSame(ctx.VariableFeatures[un], seg.Matrix[un]);
-            Assert.AreSame(ctx.VariableFeatures[sc], seg.Matrix[sc]);
+            ClassicAssert.AreSame(ctx.VariableFeatures[un], seg.Matrix[un]);
+            ClassicAssert.AreSame(ctx.VariableFeatures[sc], seg.Matrix[sc]);
             foreach (var fv in FeatureMatrixTest.MatrixB)
             {
                 if (fv.Feature != un && fv.Feature != sc)
                 {
-                    Assert.AreSame(fv, seg.Matrix[fv.Feature]);
+                    ClassicAssert.AreSame(fv, seg.Matrix[fv.Feature]);
                 }
             }
         }
 
         [Test]
-        [ExpectedException(typeof(UndefinedFeatureVariableException))]
         public void CombineVariableUndefined()
         {
             var fs = FeatureSetTest.GetTestSet();
@@ -122,11 +121,11 @@ namespace Phonix.Test
             var test = new MatrixCombiner(new ICombinable[] { un.VariableValue, sc.VariableValue });
             var ctx = new RuleContext();
 
-            test.Combine(ctx, new MutableSegment(FeatureMatrixTest.MatrixB));
+            Assert.Throws<UndefinedFeatureVariableException>(
+                () => test.Combine(ctx, new MutableSegment(FeatureMatrixTest.MatrixB)));
         }
 
         [Test]
-        [ExpectedException(typeof(InvalidOperationException))]
         public void CombineVariableNullContext()
         {
             var fs = FeatureSetTest.GetTestSet();
@@ -137,7 +136,8 @@ namespace Phonix.Test
             // this should throw InvalidOperationException because the context
             // is null.
 
-            test.Combine(null, new MutableSegment(FeatureMatrixTest.MatrixB));
+            Assert.Throws<InvalidOperationException>(
+                () => test.Combine(null, new MutableSegment(FeatureMatrixTest.MatrixB)));
         }
     }
 }

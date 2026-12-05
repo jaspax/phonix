@@ -10,15 +10,10 @@ namespace Phonix
 {
     public static class Shell
     {
-        public const string FileRevision = "$Revision$";
-        public const string FileURL = "$HeadURL$";
-
         private static StringBuilder _inputBuffer = new StringBuilder();
 
-#if test
-        // this is used to force exceptions inside Main()
-        public static event Action TestCallback;
-#endif
+        // this is used by the unit tests to force exceptions inside Main()
+        internal static event Action TestCallback;
 
         internal enum ExitCode : int
         {
@@ -51,14 +46,12 @@ namespace Phonix
             Log logger = null;
             try
             {
-#if test
                 // call the test callback if necessary
                 var callback = TestCallback;
                 if (callback != null)
                 {
                     callback();
                 }
-#endif
                 config = ParseArgs(args);
 
                 Phonology phono = new Phonology();
@@ -260,6 +253,17 @@ namespace Phonix
             get
             {
                 return String.Format("phonix {0}, (c) 2011 by Jesse Bangs", Version);
+            }
+        }
+
+        // the assembly's informational version, which the .NET SDK suffixes
+        // with the git commit the binary was built from (e.g. "1.0.0+852db38...")
+        public static string BuildInfo
+        {
+            get
+            {
+                var attr = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+                return attr == null ? "unknown" : attr.InformationalVersion;
             }
         }
 

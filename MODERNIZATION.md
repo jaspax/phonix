@@ -15,27 +15,52 @@ Status legend: `[ ]` todo · `[~]` needs a decision · `[x]` done.
 
 The single highest-leverage change; everything else builds on it.
 
-- [ ] **1.1 Target .NET 8 LTS, cross-platform.** Drop Mono entirely. Confirm the Core
+- [x] **1.1 Target .NET 8 LTS, cross-platform.** Drop Mono entirely. Confirm the Core
   sources compile under modern `csc` (expected to be near-clean — the code uses generics, a
   little LINQ, some `var`/string interpolation, and **no `async`**; nothing that needs Mono).
-- [ ] **1.2 Introduce SDK-style project files.** Replace the hand-written `Makefile` as the
+  > **Done — on .NET 10 LTS, not 8.** .NET 8 reached end of support in Nov 2026, so 10
+  (LTS through Nov 2028) is the right target. Core compiled clean apart from one dead
+  field. One real runtime difference fixed: `Process.Start(url)` no longer shell-executes on
+  .NET Core. That code path (the crash handler's dead Google Code bug-report link) was then
+  removed entirely; the handler now prints the exception to stderr and writes
+  `PhonixCrashReport.txt`, with no interactive prompt. `examples/romanian` output is
+  byte-identical.
+- [x] **1.2 Introduce SDK-style project files.** Replace the hand-written `Makefile` as the
   build driver with `.csproj`s — suggested split: `Phonix.Core` (library), `Phonix.Cli`
   (the `Shell` entry point), `Phonix.Tests`, `Phonix.TestsE2E`, tied together by a `.sln`.
   Embed `Resx/` via `<EmbeddedResource>`. Keep a thin `Makefile`/`justfile` only for
   convenience wrappers (docs, packaging) if desired.
-- [ ] **1.3 Retire the SVN/Mono cruft.** Dead `$Revision$`/`$HeadURL$` keywords in sources;
+  > **Done, with a deviation:** `Core/` and `Parser/` are mutually dependent (`Shell` uses the
+  parser, the parser builds `Core` types), so they're one exe project, `Core/Phonix.csproj`
+  (assembly `phonix`), rather than separate Core/Cli projects. Tests use `InternalsVisibleTo`.
+  A Core/Cli split is still possible later if it buys anything. `Phonix.slnx` ties it
+  together; `Makefile` is now thin wrappers plus the texinfo doc targets.
+  **ANTLR3:** NuGet only has the 3.5.x runtime, which is *not* API-compatible with
+  3.1.3-generated code, and regenerating with the 3.5 tool would change the parser right
+  before the §7 baseline. So the 3.1 `Antlr3.Runtime.dll` stays vendored, and the generated
+  `PhonixLexer.cs`/`PhonixParser.cs` are now **committed** (the 3.1.3 tool always exits
+  non-zero on modern JVMs; see `Parser/generate.sh`), so normal builds need no Java. Both
+  go away in §3.
+- [x] **1.3 Retire the SVN/Mono cruft.** Dead `$Revision$`/`$HeadURL$` keywords in sources;
   committed `.mdb`/`.pdb`/`Antlr3.Runtime.*` binaries in `lib/`; the `mono` wrapper in
   `phonix.sh`. Replace vendored DLLs with NuGet references. Add a real `.gitignore`.
+  > **Done**, except the `debian/` directory, which is left for the §1.4 decision. SVN keywords
+  replaced by the SDK's commit-stamped informational version in the crash report. The
+  `.mdb`/`.pdb`/`.xml`/`Antlr3.Utility.*` files and `phonix.sh` are removed. The runtime DLL
+  stays (see 1.2).
 - [ ] **1.4 Packaging via `dotnet publish`.** Self-contained, single-file, cross-platform
   binaries replace the Debian `.deb`/`mono`-wrapper scheme. Decide whether to keep a `.deb`
   target at all (probably not worth it once a self-contained binary exists).
 
 ## 2. Test framework: NUnit 2.6 → NUnit 4  *(agreed)*
 
-- [ ] **2.1 Upgrade to NUnit 4 + `Microsoft.NET.Test.Sdk` + `NUnit3TestAdapter`**, run via
+- [x] **2.1 Upgrade to NUnit 4 + `Microsoft.NET.Test.Sdk` + `NUnit3TestAdapter`**, run via
   `dotnet test`. Mostly mechanical. Known snags: `ExpectedException` (removed → `Assert.Throws`)
   and the classic `Assert` model → `Assert.That` where needed.
-- [ ] **2.2 Re-home the E2E tests to the local compiled binary.** They currently `dpkg -i` a
+  > **Done** on NUnit 4.6 (NUnit 5.0 has since shipped; upgrading is a possible follow-up).
+  Classic asserts → `ClassicAssert` via a global `using NUnit.Framework.Legacy`;
+  `[ExpectedException]` → `Assert.Throws`. 141/141 pass.
+- [x] **2.2 Re-home the E2E tests to the local compiled binary.** They currently `dpkg -i` a
   `.deb` and invoke the system-installed `phonix` — this was deliberate: it made the E2E run
   *implicitly double as a test of the install scripts*. With §1.4 packaging (`dotnet publish`
   self-contained binary), that install-script coverage becomes **obsolete**, so just point the
@@ -43,6 +68,8 @@ The single highest-leverage change; everything else builds on it.
   dropping the sudo/dpkg dependency entirely. If any install-path smoke test is still wanted
   later, make it a separate, explicit packaging test rather than something the whole E2E suite
   pays for on every run.
+  > **Done.** `PhonixWrapper` runs the `phonix` apphost copied into the E2E output dir by the
+  project reference (override: `PHONIX_EXE`). 83/83 pass under `dotnet test`.
 
 ## 3. Parser: ANTLR3 → modern parser  *(needs a decision — see below)*
 
@@ -193,5 +220,5 @@ hardens it into a **behavioral-equivalence gate** *before* the parser is touched
   **AST + visitor** (surfaces parser logic as analyzable C#, the fix for the actual pain point).
   On the table but not required; can be incremental.
 - **Doc tooling (§4.1):** **Asciidoctor** (recommended) vs. Pandoc vs. Sphinx.
-- **Target framework (§1.1):** assumed **.NET 8 LTS** — confirm, vs. latest STS.
+- ~~**Target framework (§1.1)**~~ — went with **.NET 10 LTS** (8 is out of support as of Nov 2026).
 - **Packaging (§1.4):** drop `.deb` in favor of `dotnet publish` self-contained binaries?

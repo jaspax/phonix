@@ -44,7 +44,7 @@ namespace Phonix.Test
                 {
                     var ancestors = segment.FindAncestors(Tier.Syllable);
 
-                    Assert.AreEqual(1, ancestors.Count(),
+                    ClassicAssert.AreEqual(1, ancestors.Count(),
                             String.Format("{0} is linked to two syllables", symbols.Spell(segment.Matrix)));
 
                     thisSyll = ancestors.First();
@@ -95,9 +95,9 @@ namespace Phonix.Test
         {
             var syll = new SyllableBuilder();
 
-            Assert.IsNotNull(syll.Onsets);
-            Assert.IsNotNull(syll.Nuclei);
-            Assert.IsNotNull(syll.Codas);
+            ClassicAssert.IsNotNull(syll.Onsets);
+            ClassicAssert.IsNotNull(syll.Nuclei);
+            ClassicAssert.IsNotNull(syll.Codas);
         }
 
         [Test]
@@ -111,8 +111,8 @@ namespace Phonix.Test
 
             var rule = syll.GetSyllableRule();
 
-            Assert.AreEqual(rule.Name, "syllabify");
-            Assert.IsNotNull(rule.Description);
+            ClassicAssert.AreEqual(rule.Name, "syllabify");
+            ClassicAssert.IsNotNull(rule.Description);
             Console.WriteLine(rule.Description);
 
             // negative tests
@@ -139,15 +139,15 @@ namespace Phonix.Test
 
             var rule = syll.GetSyllableRule();
 
-            Assert.IsTrue(rule.Description.Contains("onset"));
-            Assert.IsTrue(rule.Description.Contains("nucleus"));
-            Assert.IsTrue(rule.Description.Contains("coda"));
+            ClassicAssert.IsTrue(rule.Description.Contains("onset"));
+            ClassicAssert.IsTrue(rule.Description.Contains("nucleus"));
+            ClassicAssert.IsTrue(rule.Description.Contains("coda"));
 
-            Assert.IsTrue(rule.Description.Contains(SegmentA.ToString()));
-            Assert.IsTrue(rule.Description.Contains(SegmentB.ToString()));
-            Assert.IsTrue(rule.Description.Contains(SegmentC.ToString()));
+            ClassicAssert.IsTrue(rule.Description.Contains(SegmentA.ToString()));
+            ClassicAssert.IsTrue(rule.Description.Contains(SegmentB.ToString()));
+            ClassicAssert.IsTrue(rule.Description.Contains(SegmentC.ToString()));
 
-            Assert.IsFalse(rule.Description.Contains(Environment.NewLine));
+            ClassicAssert.IsFalse(rule.Description.Contains(Environment.NewLine));
         }
 
         [Test]
@@ -182,8 +182,8 @@ namespace Phonix.Test
             rule.Applied += (r, w, s) => { applied = true; };
             rule.Apply(word);
 
-            Assert.IsTrue(applied);
-            Assert.AreEqual("b<c:a.c>b", ShowSyllables(word));
+            ClassicAssert.IsTrue(applied);
+            ClassicAssert.AreEqual("b<c:a.c>b", ShowSyllables(word));
         }
 
         [Test]
@@ -202,12 +202,12 @@ namespace Phonix.Test
             rule.Applied += (r, w, s) => { applied++; };
 
             rule.Apply(word);
-            Assert.AreEqual(1, applied);
+            ClassicAssert.AreEqual(1, applied);
             var firstSyll = ShowSyllables(word);
 
             // now repeat and verify that we didn't change anything
             rule.Apply(word);
-            Assert.AreEqual(firstSyll, ShowSyllables(word));
+            ClassicAssert.AreEqual(firstSyll, ShowSyllables(word));
         }
 
         [Test]
@@ -227,8 +227,8 @@ namespace Phonix.Test
             rule.Applied += (r, w, s) => { applied = true; };
             rule.Apply(word);
 
-            Assert.IsTrue(applied);
-            Assert.AreEqual("<bc:a.c>b", ShowSyllables(word));
+            ClassicAssert.IsTrue(applied);
+            ClassicAssert.AreEqual("<bc:a.c>b", ShowSyllables(word));
         }
 
         [Test]
@@ -248,8 +248,8 @@ namespace Phonix.Test
             rule.Applied += (r, w, s) => { applied = true; };
             rule.Apply(word);
 
-            Assert.IsTrue(applied);
-            Assert.AreEqual("b<c:a.cb>", ShowSyllables(word));
+            ClassicAssert.IsTrue(applied);
+            ClassicAssert.AreEqual("b<c:a.cb>", ShowSyllables(word));
         }
 
         [Test]
@@ -269,8 +269,8 @@ namespace Phonix.Test
             rule.Applied += (r, w, s) => { applied = true; };
             rule.Apply(word);
 
-            Assert.IsTrue(applied);
-            Assert.AreEqual("<b:c>a<c:b>", ShowSyllables(word));
+            ClassicAssert.IsTrue(applied);
+            ClassicAssert.AreEqual("<b:c>a<c:b>", ShowSyllables(word));
         }
 
         [Test]
@@ -291,8 +291,8 @@ namespace Phonix.Test
             rule.Applied += (r, w, s) => { applied = true; };
             rule.Apply(word);
 
-            Assert.IsTrue(applied);
-            Assert.AreEqual("b<c:a><c:b>", ShowSyllables(word));
+            ClassicAssert.IsTrue(applied);
+            ClassicAssert.AreEqual("b<c:a><c:b>", ShowSyllables(word));
         }
 
         [Test]
@@ -313,8 +313,8 @@ namespace Phonix.Test
             rule.Applied += (r, w, s) => { applied = true; };
             rule.Apply(word);
 
-            Assert.IsTrue(applied);
-            Assert.AreEqual("bc<a:c>b", ShowSyllables(word));
+            ClassicAssert.IsTrue(applied);
+            ClassicAssert.AreEqual("bc<a:c>b", ShowSyllables(word));
         }
 
         [Test]
@@ -335,8 +335,8 @@ namespace Phonix.Test
             rule.Applied += (r, w, s) => { applied = true; };
             rule.Apply(word);
 
-            Assert.IsTrue(applied);
-            Assert.AreEqual("b<c:a>cb", ShowSyllables(word));
+            ClassicAssert.IsTrue(applied);
+            ClassicAssert.AreEqual("b<c:a>cb", ShowSyllables(word));
         }
 
         [Test]
@@ -359,8 +359,8 @@ namespace Phonix.Test
             rule.Applied += (r, w, s) => { applied = true; };
             rule.Apply(word);
 
-            Assert.IsTrue(applied);
-            Assert.AreEqual("<b:c><a:c.b>", ShowSyllables(word));
+            ClassicAssert.IsTrue(applied);
+            ClassicAssert.AreEqual("<b:c><a:c.b>", ShowSyllables(word));
         }
 
         [Test]
@@ -384,8 +384,8 @@ namespace Phonix.Test
             rule.Applied += (r, w, s) => { applied = true; };
             rule.Apply(word);
 
-            Assert.IsTrue(applied);
-            Assert.AreEqual("<b:c><a:c>b", ShowSyllables(word));
+            ClassicAssert.IsTrue(applied);
+            ClassicAssert.AreEqual("<b:c><a:c>b", ShowSyllables(word));
         }
     }
 }

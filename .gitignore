@@ -1,4 +1,13 @@
-Test*.*
+# .NET build output
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# phonix runtime artifacts
+PhonixCrashReport.txt
+
+# editor / misc
 *.swp
-pkg
-*.tar
+.tags

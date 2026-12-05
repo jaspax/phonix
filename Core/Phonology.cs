@@ -8,8 +8,6 @@ namespace Phonix
         public readonly SymbolSet SymbolSet;
         public readonly RuleSet RuleSet;
 
-        internal Shell.Config Config;
-
         public Phonology()
             : this(new FeatureSet(), new SymbolSet(), new RuleSet())
         {

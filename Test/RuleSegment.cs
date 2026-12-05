@@ -26,19 +26,19 @@ namespace Phonix.Test
             SegmentEnumerator iter = slice.Current.GetEnumerator();
             RuleContext ctx = new RuleContext();
 
-            Assert.AreEqual(firstMatch, seg.Matches(ctx, iter), "first match");
+            ClassicAssert.AreEqual(firstMatch, seg.Matches(ctx, iter), "first match");
             if (firstPos != null)
-                Assert.AreSame(firstPos, iter.Current.Matrix, "position after first match");
+                ClassicAssert.AreSame(firstPos, iter.Current.Matrix, "position after first match");
 
-            Assert.AreEqual(secondMatch, seg.Matches(ctx, iter), "second match");
+            ClassicAssert.AreEqual(secondMatch, seg.Matches(ctx, iter), "second match");
             if (secondPos != null)
-                Assert.AreSame(secondPos, iter.Current.Matrix, "position after second match");
+                ClassicAssert.AreSame(secondPos, iter.Current.Matrix, "position after second match");
 
-            Assert.AreEqual(thirdMatch, seg.Matches(ctx, iter), "third match");
+            ClassicAssert.AreEqual(thirdMatch, seg.Matches(ctx, iter), "third match");
             if (thirdPos != null)
-                Assert.AreSame(thirdPos, iter.Current.Matrix, "position after third match");
+                ClassicAssert.AreSame(thirdPos, iter.Current.Matrix, "position after third match");
 
-            Assert.AreEqual(fourthMatch, seg.Matches(ctx, iter), "fourth match");
+            ClassicAssert.AreEqual(fourthMatch, seg.Matches(ctx, iter), "fourth match");
         }
 
         private void VerifyCombine(
@@ -70,30 +70,30 @@ namespace Phonix.Test
             seg.Combine(ctx, iter);
             if (firstPos != null)
             {
-                Assert.IsTrue(firstPos.Equals(iter.Current.Matrix), "position after first combo");
+                ClassicAssert.IsTrue(firstPos.Equals(iter.Current.Matrix), "position after first combo");
             }
 
             seg.Combine(ctx, iter);
             if (secondPos != null)
             {
-                Assert.IsTrue(secondPos.Equals(iter.Current.Matrix), "position after second combo");
+                ClassicAssert.IsTrue(secondPos.Equals(iter.Current.Matrix), "position after second combo");
             }
 
             seg.Combine(ctx, iter);
             if (thirdPos != null)
             {
-                Assert.IsTrue(thirdPos.Equals(iter.Current.Matrix), "position after third combo");
+                ClassicAssert.IsTrue(thirdPos.Equals(iter.Current.Matrix), "position after third combo");
             }
 
             // get a new slice rather than reusing the old one
             slice = word.Slice(Direction.Rightward).GetEnumerator();
             if (slice.MoveNext())
             {
-                Assert.AreEqual(finalSlice, WordTest.SpellSlice(slice.Current), "resulting string");
+                ClassicAssert.AreEqual(finalSlice, WordTest.SpellSlice(slice.Current), "resulting string");
             }
             else
             {
-                Assert.AreEqual("", finalSlice);
+                ClassicAssert.AreEqual("", finalSlice);
             }
         }
 
@@ -258,15 +258,15 @@ namespace Phonix.Test
             var word = WordTest.GetTestWord();
             var slice = word.Slice(Direction.Rightward).GetEnumerator();
 
-            Assert.IsTrue(slice.MoveNext());
-            Assert.IsTrue(slice.MoveNext());
-            Assert.IsTrue(slice.MoveNext());
+            ClassicAssert.IsTrue(slice.MoveNext());
+            ClassicAssert.IsTrue(slice.MoveNext());
+            ClassicAssert.IsTrue(slice.MoveNext());
             var iter = slice.Current.GetEnumerator();
             var ctx = new RuleContext();
 
-            Assert.IsTrue(step.Matches(ctx, iter));
-            Assert.AreSame(FeatureMatrixTest.MatrixA, iter.Current.Matrix);
-            Assert.IsTrue(step.Matches(ctx, iter));
+            ClassicAssert.IsTrue(step.Matches(ctx, iter));
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA, iter.Current.Matrix);
+            ClassicAssert.IsTrue(step.Matches(ctx, iter));
 
             try
             {
@@ -276,7 +276,7 @@ namespace Phonix.Test
             {
             }
 
-            Assert.IsFalse(step.Matches(ctx, iter));
+            ClassicAssert.IsFalse(step.Matches(ctx, iter));
 
             try
             {

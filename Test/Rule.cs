@@ -61,8 +61,8 @@ namespace Phonix.Test
             var segs = new IRuleSegment[] { new MockSegment() };
             var rule = new Rule("Test", segs, segs);
             
-            Assert.AreEqual("Test", rule.Name, "rule name");
-            Assert.AreSame(segs[0], rule.Segments.First(), "rule segments");
+            ClassicAssert.AreEqual("Test", rule.Name, "rule name");
+            ClassicAssert.AreSame(segs[0], rule.Segments.First(), "rule segments");
 
             try
             {
@@ -101,21 +101,21 @@ namespace Phonix.Test
 
             rule.Apply(WordTest.GetTestWord());
 
-            Assert.AreEqual(3, segs[0].MatchesCalled);
-            Assert.AreEqual(3, segs[1].MatchesCalled);
-            Assert.AreEqual(2, segs[2].MatchesCalled);
+            ClassicAssert.AreEqual(3, segs[0].MatchesCalled);
+            ClassicAssert.AreEqual(3, segs[1].MatchesCalled);
+            ClassicAssert.AreEqual(2, segs[2].MatchesCalled);
 
-            Assert.AreEqual(1, exclude[0].MatchesCalled);
-            Assert.AreEqual(1, exclude[1].MatchesCalled);
-            Assert.AreEqual(1, exclude[2].MatchesCalled);
+            ClassicAssert.AreEqual(1, exclude[0].MatchesCalled);
+            ClassicAssert.AreEqual(1, exclude[1].MatchesCalled);
+            ClassicAssert.AreEqual(1, exclude[2].MatchesCalled);
 
-            Assert.AreEqual(1, segs[0].CombineCalled);
-            Assert.AreEqual(1, segs[1].CombineCalled);
-            Assert.AreEqual(1, segs[2].CombineCalled);
+            ClassicAssert.AreEqual(1, segs[0].CombineCalled);
+            ClassicAssert.AreEqual(1, segs[1].CombineCalled);
+            ClassicAssert.AreEqual(1, segs[2].CombineCalled);
 
-            Assert.AreEqual(0, exclude[0].CombineCalled);
-            Assert.AreEqual(0, exclude[1].CombineCalled);
-            Assert.AreEqual(0, exclude[2].CombineCalled);
+            ClassicAssert.AreEqual(0, exclude[0].CombineCalled);
+            ClassicAssert.AreEqual(0, exclude[1].CombineCalled);
+            ClassicAssert.AreEqual(0, exclude[2].CombineCalled);
         }
 
         [Test]
@@ -141,13 +141,13 @@ namespace Phonix.Test
 
             rule.Apply(word);
 
-            Assert.AreEqual(1, entered);
-            Assert.AreEqual(1, exited);
-            Assert.AreEqual(3, applied);
-            Assert.AreSame(rule, ruleEntered);
-            Assert.AreSame(rule, ruleExited);
-            Assert.AreSame(word, wordEntered);
-            Assert.AreSame(word, wordExited);
+            ClassicAssert.AreEqual(1, entered);
+            ClassicAssert.AreEqual(1, exited);
+            ClassicAssert.AreEqual(3, applied);
+            ClassicAssert.AreSame(rule, ruleEntered);
+            ClassicAssert.AreSame(rule, ruleExited);
+            ClassicAssert.AreSame(word, wordEntered);
+            ClassicAssert.AreSame(word, wordExited);
         }
 
         [Test]
@@ -160,7 +160,7 @@ namespace Phonix.Test
                     );
             rule.ApplicationRate = 0.5;
 
-            Assert.AreEqual(0.5, rule.ApplicationRate);
+            ClassicAssert.AreEqual(0.5, rule.ApplicationRate);
 
             int appliedCount = 0;
             int callCount = 10000;
@@ -174,8 +174,8 @@ namespace Phonix.Test
 
             // assert that the rule actually applied between 49% and 51% of the
             // time that it could have applied
-            Assert.IsTrue(appliedCount > (callCount * word.Count() * 0.49), "appliedCount: " + appliedCount);
-            Assert.IsTrue(appliedCount < (callCount * word.Count() * 0.51), "appliedCount: " + appliedCount);
+            ClassicAssert.IsTrue(appliedCount > (callCount * word.Count() * 0.49), "appliedCount: " + appliedCount);
+            ClassicAssert.IsTrue(appliedCount < (callCount * word.Count() * 0.51), "appliedCount: " + appliedCount);
         }
 
         [Test]
@@ -188,8 +188,8 @@ namespace Phonix.Test
                 );
 
             Console.WriteLine(rule.Description);
-            Assert.IsNotNull(rule.Description);
-            Assert.AreSame(rule.Description, rule.Description);
+            ClassicAssert.IsNotNull(rule.Description);
+            ClassicAssert.AreSame(rule.Description, rule.Description);
         }
     }
 

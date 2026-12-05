@@ -90,10 +90,10 @@ namespace Phonix.Test
 
             foreach (var fv in fm)
             {
-                Assert.AreSame(fv, fm2[fv.Feature]);
+                ClassicAssert.AreSame(fv, fm2[fv.Feature]);
 
                 // assert that we don't enumerate the zero values
-                Assert.AreNotSame(fv, fv.Feature.NullValue);
+                ClassicAssert.AreNotSame(fv, fv.Feature.NullValue);
             }
         }
 
@@ -109,10 +109,10 @@ namespace Phonix.Test
             var fm = MatrixA;
             var fm2 = new FeatureMatrix(MatrixA);
 
-            Assert.AreEqual(fm.ToString(), fm2.ToString());
+            ClassicAssert.AreEqual(fm.ToString(), fm2.ToString());
             Console.Out.WriteLine("Manual feature matrix string check: " + fm.ToString());
 
-            Assert.AreEqual("[]", FeatureMatrix.Empty.ToString());
+            ClassicAssert.AreEqual("[]", FeatureMatrix.Empty.ToString());
         }
 
         [Test]
@@ -122,16 +122,16 @@ namespace Phonix.Test
             var fm = MatrixB;
 
             var un = fm[fs.Get<Feature>("un")];
-            Assert.IsNotNull(un);
-            Assert.AreSame(un, un.Feature.NullValue);
+            ClassicAssert.IsNotNull(un);
+            ClassicAssert.AreSame(un, un.Feature.NullValue);
 
             var bn = fm[fs.Get<Feature>("bn")];
-            Assert.IsNotNull(bn);
-            Assert.AreSame(bn, (bn.Feature as BinaryFeature).PlusValue);
+            ClassicAssert.IsNotNull(bn);
+            ClassicAssert.AreSame(bn, (bn.Feature as BinaryFeature).PlusValue);
 
             var sc = fm[fs.Get<Feature>("sc")];
-            Assert.IsNotNull(sc);
-            Assert.AreSame(sc, (sc.Feature as ScalarFeature).Value(2));
+            ClassicAssert.IsNotNull(sc);
+            ClassicAssert.AreSame(sc, (sc.Feature as ScalarFeature).Value(2));
         }
     }
 }

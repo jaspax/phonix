@@ -30,24 +30,24 @@ namespace Phonix.Test
             {
             }
 
-            Assert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixA, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA, sliceIter.Current.Matrix);
             sliceIter.InsertBefore(new MutableSegment(FeatureMatrixTest.MatrixC));
 
-            Assert.IsTrue(sliceIter.MoveNext(), "second MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixB, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "second MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixB, sliceIter.Current.Matrix);
             sliceIter.InsertBefore(new MutableSegment(FeatureMatrixTest.MatrixC));
 
-            Assert.IsTrue(sliceIter.MoveNext(), "third MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "third MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
             sliceIter.InsertBefore(new MutableSegment(FeatureMatrixTest.MatrixC));
 
-            Assert.IsFalse(sliceIter.MoveNext(), "last MoveNext()");
+            ClassicAssert.IsFalse(sliceIter.MoveNext(), "last MoveNext()");
             sliceIter.InsertBefore(new MutableSegment(FeatureMatrixTest.MatrixC));
 
             iter = word.Slice(Direction.Rightward).GetEnumerator();
             iter.MoveNext();
-            Assert.AreEqual("cacbccc", WordTest.SpellSlice(iter.Current));
+            ClassicAssert.AreEqual("cacbccc", WordTest.SpellSlice(iter.Current));
         }
 
         [Test]
@@ -61,28 +61,28 @@ namespace Phonix.Test
             var sliceIter = slice.GetMutableEnumerator();
 
             sliceIter.InsertAfter(new MutableSegment(FeatureMatrixTest.MatrixC));
-            Assert.IsTrue(sliceIter.MoveNext(), "zeroeth MoveNext() (inserted before starting)");
-            Assert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "zeroeth MoveNext() (inserted before starting)");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
 
-            Assert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixA, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA, sliceIter.Current.Matrix);
             sliceIter.InsertAfter(new MutableSegment(FeatureMatrixTest.MatrixC));
-            Assert.IsTrue(sliceIter.MoveNext(), "second MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "second MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
 
-            Assert.IsTrue(sliceIter.MoveNext(), "third MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixB, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "third MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixB, sliceIter.Current.Matrix);
             sliceIter.InsertAfter(new MutableSegment(FeatureMatrixTest.MatrixC));
-            Assert.IsTrue(sliceIter.MoveNext(), "fourth MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "fourth MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
 
-            Assert.IsTrue(sliceIter.MoveNext(), "fifth MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "fifth MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
             sliceIter.InsertAfter(new MutableSegment(FeatureMatrixTest.MatrixC));
-            Assert.IsTrue(sliceIter.MoveNext(), "sixth MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "sixth MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
 
-            Assert.IsFalse(sliceIter.MoveNext(), "last MoveNext()");
+            ClassicAssert.IsFalse(sliceIter.MoveNext(), "last MoveNext()");
 
             try
             {
@@ -95,7 +95,7 @@ namespace Phonix.Test
 
             iter = word.Slice(Direction.Rightward).GetEnumerator();
             iter.MoveNext();
-            Assert.AreEqual("cacbccc", WordTest.SpellSlice(iter.Current));
+            ClassicAssert.AreEqual("cacbccc", WordTest.SpellSlice(iter.Current));
         }
 
         [Test]
@@ -108,22 +108,22 @@ namespace Phonix.Test
             var slice = iter.Current;
             var sliceIter = slice.GetMutableEnumerator();
 
-            Assert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixA, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "first MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA, sliceIter.Current.Matrix);
             sliceIter.Delete();
 
-            Assert.IsTrue(sliceIter.MoveNext(), "second MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixB, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "second MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixB, sliceIter.Current.Matrix);
             sliceIter.Delete();
 
-            Assert.IsTrue(sliceIter.MoveNext(), "third MoveNext()");
-            Assert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
+            ClassicAssert.IsTrue(sliceIter.MoveNext(), "third MoveNext()");
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixC, sliceIter.Current.Matrix);
             sliceIter.Delete();
 
-            Assert.IsFalse(sliceIter.MoveNext(), "last MoveNext()");
+            ClassicAssert.IsFalse(sliceIter.MoveNext(), "last MoveNext()");
 
             iter = word.Slice(Direction.Rightward).GetEnumerator();
-            Assert.IsFalse(iter.MoveNext());
+            ClassicAssert.IsFalse(iter.MoveNext());
         }
     }
 }

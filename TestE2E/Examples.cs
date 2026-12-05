@@ -13,10 +13,13 @@ namespace Phonix.TestE2E
         [Test]
         public void Romanian()
         {
-            var phonix = new PhonixWrapper("../examples/romanian.phonix");
-            phonix.Start("../examples/romanian.input", "../examples/romanian.test.output");
+            var examples = Path.Combine(PhonixWrapper.RepoRoot, "examples");
+            var testOutput = Path.GetTempFileName();
+
+            var phonix = new PhonixWrapper(Path.Combine(examples, "romanian.phonix"));
+            phonix.Start(Path.Combine(examples, "romanian.input"), testOutput);
             phonix.End();
-            phonix.CompareFiles("../examples/romanian.output", "../examples/romanian.test.output");
+            phonix.CompareFiles(Path.Combine(examples, "romanian.output"), testOutput);
         }
     }
 }

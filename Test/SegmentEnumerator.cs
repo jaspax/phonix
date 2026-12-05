@@ -28,14 +28,14 @@ namespace Phonix.Test
             }
 
             // should be able to MoveNext three times
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreSame(FeatureMatrixTest.MatrixA, iter.Current.Matrix);
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreSame(FeatureMatrixTest.MatrixB, iter.Current.Matrix);
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreSame(FeatureMatrixTest.MatrixC, iter.Current.Matrix);
-            Assert.IsFalse(iter.MoveNext());
-            Assert.IsFalse(iter.MoveNext()); // check that this MoveNext()=false repeats
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA, iter.Current.Matrix);
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixB, iter.Current.Matrix);
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixC, iter.Current.Matrix);
+            ClassicAssert.IsFalse(iter.MoveNext());
+            ClassicAssert.IsFalse(iter.MoveNext()); // check that this MoveNext()=false repeats
 
             try
             {
@@ -46,14 +46,14 @@ namespace Phonix.Test
             }
 
             // should be able to MovePrev three times
-            Assert.IsTrue(iter.MovePrev());
-            Assert.AreSame(FeatureMatrixTest.MatrixC, iter.Current.Matrix);
-            Assert.IsTrue(iter.MovePrev());
-            Assert.AreSame(FeatureMatrixTest.MatrixB, iter.Current.Matrix);
-            Assert.IsTrue(iter.MovePrev());
-            Assert.AreSame(FeatureMatrixTest.MatrixA, iter.Current.Matrix);
-            Assert.IsFalse(iter.MovePrev());
-            Assert.IsFalse(iter.MovePrev()); // check that this MovePrev()=false repeats
+            ClassicAssert.IsTrue(iter.MovePrev());
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixC, iter.Current.Matrix);
+            ClassicAssert.IsTrue(iter.MovePrev());
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixB, iter.Current.Matrix);
+            ClassicAssert.IsTrue(iter.MovePrev());
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA, iter.Current.Matrix);
+            ClassicAssert.IsFalse(iter.MovePrev());
+            ClassicAssert.IsFalse(iter.MovePrev()); // check that this MovePrev()=false repeats
 
             try
             {
@@ -64,13 +64,13 @@ namespace Phonix.Test
             }
 
             // should be able to MoveNext again after moving back
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreSame(FeatureMatrixTest.MatrixA, iter.Current.Matrix);
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreSame(FeatureMatrixTest.MatrixB, iter.Current.Matrix);
-            Assert.IsTrue(iter.MoveNext());
-            Assert.AreSame(FeatureMatrixTest.MatrixC, iter.Current.Matrix);
-            Assert.IsFalse(iter.MoveNext());
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA, iter.Current.Matrix);
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixB, iter.Current.Matrix);
+            ClassicAssert.IsTrue(iter.MoveNext());
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixC, iter.Current.Matrix);
+            ClassicAssert.IsFalse(iter.MoveNext());
 
         }
     }

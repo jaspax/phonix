@@ -15,9 +15,9 @@ namespace Phonix.Test
         {
             var phono = new Phonology();
 
-            Assert.IsNotNull(phono.FeatureSet);
-            Assert.IsNotNull(phono.SymbolSet);
-            Assert.IsNotNull(phono.RuleSet);
+            ClassicAssert.IsNotNull(phono.FeatureSet);
+            ClassicAssert.IsNotNull(phono.SymbolSet);
+            ClassicAssert.IsNotNull(phono.RuleSet);
         }
 
         [Test]
@@ -28,9 +28,9 @@ namespace Phonix.Test
             var rs = RuleSetTest.GetTestSet();
             var phono = new Phonology(fs, ss, rs);
 
-            Assert.AreSame(fs, phono.FeatureSet);
-            Assert.AreSame(ss, phono.SymbolSet);
-            Assert.AreSame(rs, phono.RuleSet);
+            ClassicAssert.AreSame(fs, phono.FeatureSet);
+            ClassicAssert.AreSame(ss, phono.SymbolSet);
+            ClassicAssert.AreSame(rs, phono.RuleSet);
         }
     }
 }

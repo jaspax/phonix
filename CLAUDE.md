@@ -21,23 +21,22 @@ Rules operate on **distinctive features**, not string matching — e.g.
 distributed before a front vowel"). See `examples/romanian.phonix` for a complete program
 and `doc/phonix.texinfo` for the full language reference.
 
-The implementation is C#. It is being migrated off the dead Mono/`gmcs`/ANTLR3 toolchain
-onto standard .NET; see `MODERNIZATION.md` for status. The sections below describe the
-build as it exists today and will be updated as the migration lands.
+The implementation is C# on .NET 10. A modernization effort (parser, docs, CI, packaging)
+is under way; see `MODERNIZATION.md` for status.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `Core/` | The interpreter: domain model (features, symbols, segments, rules, words), rule engine, and the CLI `Shell`. ~40 source files, one class each. |
-| `Parser/` | ANTLR3 grammar (`Phonix.g`) plus hand-written partial-class extensions (`PhonixParserExt.cs`), model-construction helpers (`Util.cs`), and `SemanticContext.cs`. Generated lexer/parser land in `Parser/` as `PhonixLexer.cs` / `PhonixParser.cs`. |
+| `Parser/` | ANTLR3 grammar (`Phonix.g`) plus hand-written partial-class extensions (`PhonixParserExt.cs`), model-construction helpers (`Util.cs`), and `SemanticContext.cs`. The generated `PhonixLexer.cs` / `PhonixParser.cs` are **committed**; regenerate them with `Parser/generate.sh` after editing the grammar. |
 | `Resx/` | Embedded resources compiled into the executable: the standard library (`std.features`, `std.symbols`, `std.symbols.ipa`, …) that `.phonix` files pull in via `import`, plus the `version` string. |
-| `Test/` | NUnit unit tests, mirroring `Core/` file-for-file. |
-| `TestE2E/` | End-to-end tests that invoke the *installed* `phonix` binary against fixture inputs (e.g. `examples/romanian.*`). |
+| `Test/` | NUnit 4 unit tests, mirroring `Core/` file-for-file. |
+| `TestE2E/` | End-to-end tests that run the locally built `phonix` executable as a child process against fixture inputs (e.g. `examples/romanian.*`). |
 | `examples/` | Sample programs with paired `.input` / `.output` fixtures used by the E2E tests. |
 | `doc/` | The reference manual (`phonix.texinfo`) plus DocBook / man-page artifacts. |
-| `lib/` | Vendored binaries: the ANTLR3 tool jar and `Antlr3.Runtime.dll`. |
-| `debian/` | `.deb` packaging. `CHANGELOG` at the root symlinks to `debian/changelog`. |
+| `lib/` | Vendored ANTLR 3.1.3 tool jar and matching `Antlr3.Runtime.dll` (NuGet only has the incompatible 3.5.x). Both go away with the parser migration. |
+| `debian/` | Legacy `.deb` packaging, not wired into the current build (pending MODERNIZATION §1.4). `CHANGELOG` at the root symlinks to `debian/changelog`. |
 | `wiki/` | Git submodule for the project wiki (currently empty/uninitialized; being moved to the GitHub project wiki). |
 
 ## Architecture
@@ -70,27 +69,33 @@ The data flow for a run is:
    back out. Syllabification is handled by `SyllableBuilder`.
 
 `Shell` is the entry point: `ParseArgs` (manual arg parsing, no library), the input loop, a
-crash handler (`Core/Crash.cs`) that writes a bug report on unhandled exceptions, and
+crash handler (`Core/Crash.cs`) that writes `PhonixCrashReport.txt` on unhandled exceptions, and
 `Log.cs` for the debug/verbose output that makes rule application traceable.
 
-## Build, test, run (current — Makefile + Mono)
+## Build, test, run
 
-> This requires the legacy toolchain (`mono`/`gmcs`, a JRE for ANTLR3, `nunit-console` 2.6).
-> Neither Mono nor .NET is assumed to be installed; see `MODERNIZATION.md` for the move to
-> `dotnet build` / `dotnet test`.
+Requires the .NET 10 SDK. The solution is `Phonix.slnx`; projects are `Core/Phonix.csproj`
+(the interpreter: `Core/` + `Parser/` as one exe assembly, since they're mutually dependent),
+`Test/Phonix.Test.csproj`, and `TestE2E/Phonix.TestE2E.csproj`. Shared settings
+(target framework, warnings-as-errors) live in `Directory.Build.props`.
 
 ```
-make            # generate the parser, then compile bin/phonix.exe
-make test       # build the unit-test library and run it via nunit-console
-make teste2e    # build the .deb, install it, run the end-to-end suite (needs sudo)
-make doc        # build PDF/HTML/info from doc/phonix.texinfo
-make deb        # build .deb packages
-make clean
+dotnet build                                      # builds Core/bin/Debug/net10.0/phonix
+dotnet test                                       # unit + end-to-end tests
+dotnet test Test/Phonix.Test.csproj               # unit tests only
+dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
 ```
 
-The build is driven entirely by the hand-written `Makefile` (no `.csproj`/`.sln`). The
-parser-generation step shells out to `java -jar lib/antlr-3.1.3.jar` against `Parser/Phonix.g`.
-Run `make` from the repository root only; subdirectory builds are not supported.
+- The E2E tests run the `phonix` executable copied into their own output directory by the
+  project reference; set `PHONIX_EXE` to test a different binary.
+- **Parser regeneration** (`Parser/generate.sh`, needs Java) is only needed after editing
+  `Phonix.g`. ANTLR 3.1.3 always prints a spurious `indirectDelegates ... NullPointerException`
+  internal error on modern JVMs; the script ignores it and checks the outputs instead.
+- **Parser trace mode** (old `make debug`): `Parser/generate.sh -debug`, then
+  `dotnet build -p:PhonixDebug=true`. Regenerate normally afterwards — don't commit the
+  debug parser.
+- The `Makefile` holds only convenience wrappers (`build`, `test`, `parser`) and the texinfo
+  `doc` targets.
 
 ## Conventions
 
@@ -98,12 +103,14 @@ Run `make` from the repository root only; subdirectory builds are not supported.
 - `namespace Phonix` (core) / `Phonix.Parse` (parser) / `Phonix.TestE2E`.
 - The grammar builds the model inline via semantic actions — when changing language syntax,
   the action code in `Phonix.g` and the factories in `Parser/Util.cs` usually change together.
-- Embedded resources in `Resx/` are the standard library; adding a built-in feature or symbol
-  set means adding a resource and wiring it into the build's `-resource` list.
+- Embedded resources in `Resx/` are the standard library. Every file there is embedded
+  automatically under its bare file name (e.g. `std.features`), which is the name `import`
+  and `GetManifestResourceStream` look up.
 - `Resx/version` is the single source of truth for the version string (embedded into the
   binary and included by the manual and Debian changelog).
 
 ## Git
 
-- Default working branch is `main`; **PRs target `master`.**
+- The default branch (on GitHub and locally) is `master`; there is no `main`. Do work on a
+  feature branch and open PRs against `master`.
 - The `wiki/` submodule points at an external wiki repo — don't expect it populated locally.

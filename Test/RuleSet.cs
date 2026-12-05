@@ -26,16 +26,16 @@ namespace Phonix.Test
             var rule2 = new Rule("rule2", new IRuleSegment[] { new MockSegment() }, new IRuleSegment[] { new MockSegment() });
 
             rs.Add(rule1);
-            Assert.AreEqual(1, rs.OrderedRules.Count());
-            Assert.IsTrue(rs.OrderedRules.Contains(rule1));
-            Assert.IsFalse(rs.OrderedRules.Contains(rule2));
+            ClassicAssert.AreEqual(1, rs.OrderedRules.Count());
+            ClassicAssert.IsTrue(rs.OrderedRules.Contains(rule1));
+            ClassicAssert.IsFalse(rs.OrderedRules.Contains(rule2));
 
             rs.Add(rule2);
-            Assert.AreEqual(2, rs.OrderedRules.Count());
-            Assert.IsTrue(rs.OrderedRules.Contains(rule1));
-            Assert.IsTrue(rs.OrderedRules.Contains(rule2));
+            ClassicAssert.AreEqual(2, rs.OrderedRules.Count());
+            ClassicAssert.IsTrue(rs.OrderedRules.Contains(rule1));
+            ClassicAssert.IsTrue(rs.OrderedRules.Contains(rule2));
 
-            Assert.AreEqual(0, rs.PersistentRules.Count());
+            ClassicAssert.AreEqual(0, rs.PersistentRules.Count());
         }
 
         [Test]
@@ -46,16 +46,16 @@ namespace Phonix.Test
             var rule2 = new Rule("rule2", new IRuleSegment[] { new MockSegment() }, new IRuleSegment[] { new MockSegment() });
 
             rs.AddPersistent(rule1);
-            Assert.AreEqual(1, rs.PersistentRules.Count());
-            Assert.IsTrue(rs.PersistentRules.Contains(rule1));
-            Assert.IsFalse(rs.PersistentRules.Contains(rule2));
+            ClassicAssert.AreEqual(1, rs.PersistentRules.Count());
+            ClassicAssert.IsTrue(rs.PersistentRules.Contains(rule1));
+            ClassicAssert.IsFalse(rs.PersistentRules.Contains(rule2));
 
             rs.AddPersistent(rule2);
-            Assert.AreEqual(2, rs.PersistentRules.Count());
-            Assert.IsTrue(rs.PersistentRules.Contains(rule1));
-            Assert.IsTrue(rs.PersistentRules.Contains(rule2));
+            ClassicAssert.AreEqual(2, rs.PersistentRules.Count());
+            ClassicAssert.IsTrue(rs.PersistentRules.Contains(rule1));
+            ClassicAssert.IsTrue(rs.PersistentRules.Contains(rule2));
 
-            Assert.AreEqual(0, rs.OrderedRules.Count());
+            ClassicAssert.AreEqual(0, rs.OrderedRules.Count());
         }
 
         [Test]
@@ -69,8 +69,8 @@ namespace Phonix.Test
 
             rs.Add(RuleTest.TestRule);
 
-            Assert.AreEqual(1, calledDefined);
-            Assert.AreSame(RuleTest.TestRule, gotRule);
+            ClassicAssert.AreEqual(1, calledDefined);
+            ClassicAssert.AreSame(RuleTest.TestRule, gotRule);
         }
 
         [Test]
@@ -88,9 +88,9 @@ namespace Phonix.Test
             rs.Add(or);
             rs.Add(nr);
 
-            Assert.AreEqual(1, calledRedefined);
-            Assert.AreSame(or, oldRule);
-            Assert.AreSame(nr, newRule);
+            ClassicAssert.AreEqual(1, calledRedefined);
+            ClassicAssert.AreSame(or, oldRule);
+            ClassicAssert.AreSame(nr, newRule);
         }
 
         [Test]
@@ -106,7 +106,7 @@ namespace Phonix.Test
             rs.Add(syll.GetSyllableRule());
             rs.Add(syll.GetSyllableRule());
 
-            Assert.AreEqual(0, calledRedefined);
+            ClassicAssert.AreEqual(0, calledRedefined);
         }
 
         [Test]
@@ -134,13 +134,13 @@ namespace Phonix.Test
             rs.Add(rule);
             rs.ApplyAll(word);
 
-            Assert.AreEqual(1, entered);
-            Assert.AreEqual(1, exited);
-            Assert.AreEqual(3, applied);
-            Assert.AreSame(rule, ruleEntered);
-            Assert.AreSame(rule, ruleExited);
-            Assert.AreSame(word, wordEntered);
-            Assert.AreSame(word, wordExited);
+            ClassicAssert.AreEqual(1, entered);
+            ClassicAssert.AreEqual(1, exited);
+            ClassicAssert.AreEqual(3, applied);
+            ClassicAssert.AreSame(rule, ruleEntered);
+            ClassicAssert.AreSame(rule, ruleExited);
+            ClassicAssert.AreSame(word, wordEntered);
+            ClassicAssert.AreSame(word, wordExited);
         }
 
         [Test]
@@ -165,9 +165,9 @@ namespace Phonix.Test
             rs.Add(rule);
             rs.ApplyAll(word);
 
-            Assert.AreEqual(word.Count(), undefUsed);
-            Assert.AreSame(rule, ruleInUndef);
-            Assert.AreSame(fs.Get<Feature>("un").VariableValue, varInUndef);
+            ClassicAssert.AreEqual(word.Count(), undefUsed);
+            ClassicAssert.AreSame(rule, ruleInUndef);
+            ClassicAssert.AreSame(fs.Get<Feature>("un").VariableValue, varInUndef);
         }
 
         [Test]
@@ -197,8 +197,8 @@ namespace Phonix.Test
 
             rs.ApplyAll(word);
 
-            Assert.AreEqual(4, persistentCount);
-            Assert.AreEqual(1, ruleCount);
+            ClassicAssert.AreEqual(4, persistentCount);
+            ClassicAssert.AreEqual(1, ruleCount);
         }
     }
 }

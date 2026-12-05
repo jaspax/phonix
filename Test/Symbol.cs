@@ -54,9 +54,9 @@ namespace Phonix.Test
         {
             Symbol s = new Symbol("s", FeatureMatrixTest.MatrixA);
 
-            Assert.AreSame(FeatureMatrixTest.MatrixA, s.FeatureMatrix);
-            Assert.AreEqual("s", s.Label);
-            Assert.AreSame(s.Label, s.ToString());
+            ClassicAssert.AreSame(FeatureMatrixTest.MatrixA, s.FeatureMatrix);
+            ClassicAssert.AreEqual("s", s.Label);
+            ClassicAssert.AreSame(s.Label, s.ToString());
         }
 
         [Test]
@@ -64,8 +64,8 @@ namespace Phonix.Test
         {
             Symbol s = SymbolA;
 
-            Assert.IsTrue(s.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA)));
-            Assert.IsFalse(s.Matches(null, new MutableSegment(FeatureMatrix.Empty)));
+            ClassicAssert.IsTrue(s.Matches(null, new MutableSegment(FeatureMatrixTest.MatrixA)));
+            ClassicAssert.IsFalse(s.Matches(null, new MutableSegment(FeatureMatrix.Empty)));
         }
 
         [Test]
@@ -75,11 +75,11 @@ namespace Phonix.Test
 
             var seg = new MutableSegment(FeatureMatrix.Empty);
             s.Combine(null, seg);
-            Assert.AreSame(s.FeatureMatrix, seg.Matrix);
+            ClassicAssert.AreSame(s.FeatureMatrix, seg.Matrix);
 
             seg = new MutableSegment(FeatureMatrixTest.MatrixA);
             s.Combine(null, seg);
-            Assert.AreSame(s.FeatureMatrix, seg.Matrix);
+            ClassicAssert.AreSame(s.FeatureMatrix, seg.Matrix);
         }
     }
 }
