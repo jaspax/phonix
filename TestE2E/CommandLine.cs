@@ -88,10 +88,21 @@ namespace Phonix.TestE2E
         }
 
         [Test]
-        public void WarnFatalHasNoEffectWhenQuiet()
+        public void WarnFatalWhenQuietPrintsOnlyTheFatalWarning()
         {
-            // BUG #7: -q stops warnings from being raised at all, so -w never sees them
-            PhonixRun.Program(WarningProgram, "ab\n", "-w", "-q").Expect(Success, "ab\n", "");
+            PhonixRun.Program(WarningProgram, "ab\n", "-w", "-q").Expect(FatalWarning, "", Warning);
+            PhonixRun.Program(WarningProgram, "ab\n", "-q", "-w").Expect(FatalWarning, "", Warning);
+            PhonixRun.Program(WarningProgram, "ab\n", "--quiet", "--warn-fatal").Expect(FatalWarning, "", Warning);
+        }
+
+        [Test]
+        public void WarnFatalWhenQuietStopsAtTheFirstWarning()
+        {
+            // two warnings: a symbol redefinition at parse time, then the rule's at run time
+            var program = PhonixRun.StdImports + "symbol a [+syll]\nrule v [] => [$vc] / _ []\n";
+            var redefined = "Symbol a changed from [-bk -cons -fr -hi +lo +son +str +syll] to [+syll]\n";
+            PhonixRun.Program(program, "ab\n").Expect(Success, "ab\n", redefined + Warning);
+            PhonixRun.Program(program, "ab\n", "-w", "-q").Expect(FatalWarning, "", redefined);
         }
 
         [Test]

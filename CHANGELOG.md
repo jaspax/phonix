@@ -11,6 +11,7 @@
   needs a trailing newline
 - Fixed excluded contexts (`//`) when either context contains a word boundary `$`: e.g.
   `// $ _` now excludes word-initial segments instead of never matching (#6)
+- `-w` now works together with `-q`: phonix stops at the first warning, prints only that warning and exits with status 4
 
 ## 0.8.2 (29 Dec 2015)
 
