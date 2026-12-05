@@ -174,6 +174,11 @@ namespace Phonix.Parse
             }
         }
 
+        private static int LeftWidth(RuleContext context)
+        {
+            return context.Left.Count(seg => !(seg is WordBoundary));
+        }
+
         public static void MakeAndAddRule(string name, IEnumerable<IRuleSegment> action, RuleContext context, RuleContext excluded, ParamList plist, RuleSet ruleSet)
         {
             var contextSegs = new List<IRuleSegment>();
@@ -198,8 +203,9 @@ namespace Phonix.Parse
             // the left sides of the context and the exclusion need to
             // be aligned. We add StepSegments (which only advance the
             // cursor) or BackstepSegments (which only move back the
-            // cursor) to accomplish this
-            int diff = context.Left.Count - excluded.Left.Count;
+            // cursor) to accomplish this. Word boundaries don't consume a
+            // segment, so they don't count towards the width of a context.
+            int diff = LeftWidth(context) - LeftWidth(excluded);
             if (diff > 0)
             {
                 for (int i = 0; i < diff; i++)

@@ -49,16 +49,77 @@ namespace Phonix.TestE2E
         [Test]
         public void ExcludedContextWithLeftBoundaryOnly()
         {
-            // BUG #6: the manual says `// $ _` is equivalent to `/ [] _` above (don't
-            // apply word-initially), but the exclusion never matches, so the
-            // initial f is voiced too. This test records current behavior.
-            Std("rule vwe [+cont] => [+vc] // $ _", "fafa\n").ExpectOutput("vava\n");
+            // manual: `// $ _` is equivalent to `/ [] _` above
+            Std("rule vwe [+cont] => [+vc] // $ _", "fafa\n").ExpectOutput("fava\n");
         }
 
         [Test]
         public void ExcludedContextWithRightBoundaryOnly()
         {
             Std("rule vwe [+cont] => [+vc] // _ $", "fafaf\n").ExpectOutput("vavaf\n");
+        }
+
+        // Word boundaries take up no segments, so they mustn't count when the
+        // excluded context is aligned with the main context (#6).
+
+        [Test]
+        public void ExcludedContextWithLeftBoundaryAndSegment()
+        {
+            Std("rule r [+cont] => [+vc] // $ a _", "afafa\nfafa\n").ExpectOutput("afava\nvava\n");
+        }
+
+        [Test]
+        public void ExcludedContextWithSegmentOnly()
+        {
+            Std("rule r [+cont] => [+vc] // a _", "afafa\nfafa\nsfa\n").ExpectOutput("afafa\nvafa\nzva\n");
+        }
+
+        [Test]
+        public void ExcludedContextWithBothBoundaries()
+        {
+            Std("rule r [+cont] => [+vc] // $ _ $", "f\nfa\naf\n").ExpectOutput("f\nva\nav\n");
+        }
+
+        [Test]
+        public void ExcludedLeftBoundaryWithMainLeftContext()
+        {
+            Std("rule r [+cont] => [+vc] / a _ // $ _", "afafa\n").ExpectOutput("avava\n");
+        }
+
+        [Test]
+        public void ExcludedLeftBoundaryAndSegmentWithMainLeftContext()
+        {
+            Std("rule r [+cont] => [+vc] / a _ // $ a _", "afafa\nfafa\n").ExpectOutput("afava\nfava\n");
+        }
+
+        [Test]
+        public void ExcludedLeftBoundaryWithMainRightContext()
+        {
+            Std("rule r [+cont] => [+vc] / _ a // $ _ a", "fafa\n").ExpectOutput("fava\n");
+        }
+
+        [Test]
+        public void ExcludedLeftBoundaryWithMainContextOnBothSides()
+        {
+            Std("rule r [+cont] => [+vc] / a _ a // $ a _ a", "afafa\nafa\n").ExpectOutput("afava\nafa\n");
+        }
+
+        [Test]
+        public void ExcludedContextWithMainLeftBoundary()
+        {
+            Std("rule r [+cont] => [+vc] / $ _ // [] _", "fafa\n").ExpectOutput("vafa\n");
+        }
+
+        [Test]
+        public void ExcludedRightBoundaryWithMainLeftBoundary()
+        {
+            Std("rule r [+cont] => [+vc] / $ _ // _ $", "f\nfa\naf\n").ExpectOutput("f\nva\naf\n");
+        }
+
+        [Test]
+        public void ExcludedLeftBoundaryWithLongerMainLeftContext()
+        {
+            Std("rule r [+cont] => [+vc] / $ a _ // $ _", "afa\n").ExpectOutput("ava\n");
         }
 
         // --- Inserting and deleting ---

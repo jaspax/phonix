@@ -9,6 +9,8 @@
   prompting to open a (long-dead) bug-report page
 - The parser was rebuilt on ANTLR4. A comment on the last line of a file no longer
   needs a trailing newline
+- Fixed excluded contexts (`//`) when either context contains a word boundary `$`: e.g.
+  `// $ _` now excludes word-initial segments instead of never matching (#6)
 
 ## 0.8.2 (29 Dec 2015)
 
