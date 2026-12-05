@@ -108,9 +108,11 @@ namespace Phonix.TestE2E
             return this;
         }
 
-        internal PhonixWrapper ExpectError(string file, int fileLine, string errorMsg)
+        // `location` is the line number, or "<line>, column <column>" for a
+        // syntax error
+        internal PhonixWrapper ExpectError(string file, string location, string errorMsg)
         {
-            expectedErrors.Add(String.Format("{0} line {1}: {2}", file, fileLine, errorMsg));
+            expectedErrors.Add(String.Format("{0} line {1}: {2}", file, location, errorMsg));
             lastErrorFile = file;
             return this;
         }
@@ -121,9 +123,15 @@ namespace Phonix.TestE2E
             lineno++;
             foreach (string errorMsg in errorMsgs)
             {
-                ExpectError(PhonixFileName, lineno, errorMsg);
+                ExpectError(PhonixFileName, lineno.ToString(), errorMsg);
             }
             return this;
+        }
+
+        internal PhonixWrapper AppendExpectSyntaxError(string line, int column, string errorMsg)
+        {
+            Append(line);
+            return ExpectError(PhonixFileName, String.Format("{0}, column {1}", lineno, column), errorMsg);
         }
 
         internal PhonixWrapper Start(string arguments = "")

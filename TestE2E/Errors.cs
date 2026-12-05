@@ -53,9 +53,9 @@ namespace Phonix.TestE2E
         {
             var phono = new PhonixWrapper();
             phono.StdImports()
-                .AppendExpectError(
-                        "syllable onset nucleus [] coda []",
-                        "Unexpected 'nucleus'")
+                .AppendExpectSyntaxError(
+                        "syllable onset nucleus [] coda []", 16,
+                        "Expected '[', '(' or a symbol, but found 'nucleus'")
                 .Start()
                 .End();
         }
@@ -65,9 +65,9 @@ namespace Phonix.TestE2E
         {
             var phono = new PhonixWrapper();
             phono.StdImports()
-                .AppendExpectError(
-                        "syllable onset [] nucleus coda []",
-                        "Unexpected 'coda'")
+                .AppendExpectSyntaxError(
+                        "syllable onset [] nucleus coda []", 27,
+                        "Expected '[', '(' or a symbol, but found 'coda'")
                 .Start()
                 .End();
         }
@@ -77,9 +77,9 @@ namespace Phonix.TestE2E
         {
             var phono = new PhonixWrapper();
             phono.StdImports()
-                .AppendExpectError(
-                        "syllable onset [] nucleus [] coda    feature foo",
-                        "Unexpected 'feature'")
+                .AppendExpectSyntaxError(
+                        "syllable onset [] nucleus [] coda    feature foo", 38,
+                        "Expected '[', '(' or a symbol, but found 'feature'")
                 .Start()
                 .End();
         }
@@ -89,9 +89,9 @@ namespace Phonix.TestE2E
         {
             var phono = new PhonixWrapper();
             phono.StdImports()
-                .AppendExpectError(
-                        "syllable onset ([])+ nucleus [] coda []",
-                        "Unexpected '+'")
+                .AppendExpectSyntaxError(
+                        "syllable onset ([])+ nucleus [] coda []", 20,
+                        "Expected 'nucleus', but found '+'")
                 .Start()
                 .End();
         }
@@ -101,9 +101,9 @@ namespace Phonix.TestE2E
         {
             var phono = new PhonixWrapper();
             phono.StdImports()
-                .AppendExpectError(
-                        "syllable onset ([])* nucleus [] coda []",
-                        "Unexpected '*'")
+                .AppendExpectSyntaxError(
+                        "syllable onset ([])* nucleus [] coda []", 20,
+                        "Expected 'nucleus', but found '*'")
                 .Start()
                 .End();
         }
@@ -125,9 +125,9 @@ namespace Phonix.TestE2E
         {
             var phono = new PhonixWrapper();
             phono.StdImports()
-                .AppendExpectError(
-                        "rule markInvalid [<syllable] => x",
-                        "Unexpected ']'")
+                .AppendExpectSyntaxError(
+                        "rule markInvalid [<syllable] => x", 28,
+                        "Expected '>' to close the '<' at line 3, column 19, but found ']'")
                 .Start()
                 .End();
         }
@@ -137,10 +137,9 @@ namespace Phonix.TestE2E
         {
             var phono = new PhonixWrapper();
             phono.StdImports()
-                .AppendExpectError(
-                        "rule markInvalid [syllable>] => x",
-                        "Unexpected 'syllable'",
-                        "Unexpected '>'")
+                .AppendExpectSyntaxError(
+                        "rule markInvalid [syllable>] => x", 19,
+                        "Expected ']' to close the '[' at line 3, column 18, but found 'syllable'")
                 .Start()
                 .End();
         }
@@ -152,9 +151,7 @@ namespace Phonix.TestE2E
             phono.StdImports()
                 .AppendExpectError(
                         "rule markInvalid [<wrong>] => x",
-                        "No such tier: 'wrong'",
-                        "Unexpected '>'",
-                        "Unexpected '=>'")
+                        "No such tier: 'wrong'")
                 .Start()
                 .End();
         }
@@ -226,8 +223,7 @@ namespace Phonix.TestE2E
             phono.StdImports()
                 .AppendExpectError(
                         "feature sc (type=scalar)   rule ! [sc=+1] => []",
-                        "'sc=+1' cannot be used here; should be a concrete feature value, variable value, node value, or syllable feature",
-                        "Unexpected '=>'")
+                        "'sc=+1' cannot be used here; should be a concrete feature value, variable value, node value, or syllable feature")
                 .Start()
                 .End();
         }
@@ -254,7 +250,7 @@ namespace Phonix.TestE2E
             phono.
                 StdImports().
                 Append(String.Format("import '{0}'", importedFile)).
-                ExpectError(importedFile, 1, "Unexpected '('").
+                ExpectError(importedFile, "1, column 6", "Expected a rule name, but found '('").
                 Start().
                 End();
         }
@@ -342,8 +338,7 @@ namespace Phonix.TestE2E
                 StdImports().
                 AppendExpectError(
                     "symbol sc0 [[mistake]]",
-                    "Feature value group 'mistake' not found",
-                    "Unexpected ']'").
+                    "Feature value group 'mistake' not found").
                 Start().
                 End();
         }

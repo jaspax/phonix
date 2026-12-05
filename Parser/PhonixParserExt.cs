@@ -11,6 +11,7 @@ namespace Phonix.Parse
     public partial class PhonixParser
     {
         private string _currentFile;
+        private ErrorReporter _errors;
 
         public event Action<string> ParseBegin;
         public event Action<string> ParseEnd;
@@ -21,18 +22,14 @@ namespace Phonix.Parse
             {
                 ParseBegin?.Invoke(_currentFile);
 
-                // read the whole file first, so that errors from the lexer come
-                // before those from the parser, as they did with ANTLR3
+                // read the whole file first, so that errors from the lexer
+                // come before those from the parser
                 ((BufferedTokenStream) TokenStream).Fill();
 
-                var errors = new PhonixErrorStrategy(_currentFile);
-                ErrorHandler = errors;
-                RemoveErrorListeners();
-                AddParseListener(new PhonologyBuilder(this, phono, errors));
-
+                AddParseListener(new PhonologyBuilder(this, phono, _errors));
                 parseRoot();
 
-                if (errors.HasErrors)
+                if (_errors.HasErrors)
                 {
                     throw new ParseException(_currentFile);
                 }
@@ -118,10 +115,17 @@ namespace Phonix.Parse
                 text = reader.ReadToEnd();
             }
 
+            var errors = new ErrorReporter(filename);
             var lexer = new PhonixLexer(CharStreams.fromString(text));
+            lexer.RemoveErrorListeners();
+            lexer.AddErrorListener(errors);
+
             var parser = new PhonixParser(new CommonTokenStream(lexer));
-            parser.Interpreter = new StrictPredictionSimulator(parser, _ATN, decisionToDFA, sharedContextCache);
+            parser.RemoveErrorListeners();
+            parser.AddErrorListener(errors);
+            parser.ErrorHandler = new DeclarationErrorStrategy();
             parser._currentFile = filename;
+            parser._errors = errors;
             return parser;
         }
     }

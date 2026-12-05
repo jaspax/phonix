@@ -149,6 +149,15 @@ regardless of which framework we land on.
   >   unchanged except `CommentAtEndOfFileWithoutNewline` (ErrorRecovery), which is now a clean
   >   success. Differential fuzzing against the ANTLR3 binary was used to find divergences
   >   beyond the test suite.
+  > - *Friendly errors (follow-up):* the byte-identical gate was then **relaxed for syntax
+  >   error text**. The compatibility layer above was removed in favor of idiomatic ANTLR4
+  >   error handling: an error listener (`ErrorReporter`) that words each syntax error as
+  >   `<file> line <n>, column <c>: Expected X, but found Y` (with hints for unclosed brackets,
+  >   misspelled keywords and unclosed quotes), and a small strategy
+  >   (`DeclarationErrorStrategy`) that skips the rest of a broken declaration. Accepted and
+  >   rejected programs, their output, the semantic error messages and the "Parsing errors in"
+  >   line are unchanged. The `ErrorRecovery` test category is gone; the E2E tests pin the new
+  >   messages.
 - [x] **3.4 Preserve error reporting + `import` resolution** (`std.*` from embedded resources,
   recursive file imports) and the parse-begin/parse-end logging hooks in `PhonixParserExt.cs`.
   > **Done** with 3.3. The ANTLR3 parser-trace mode (`PhonixDebug`) was dropped.
@@ -236,13 +245,11 @@ hardens it into a **behavioral-equivalence gate** *before* the parser is touched
   - every CLI option and exit code
   - exact `-d`/`-v` traces, which print each rule's parsed structure
   
-  Five tests are tagged `[Category("ErrorRecovery")]`. They pin ANTLR3 error-recovery
-  artifacts: duplicated or misattributed "Unexpected" errors, errors silently dropped after a
-  feature-type error, and the raw lexer message for a comment at EOF without a newline. A new
-  parser is unlikely to reproduce these naturally. **Decided: these are allowed exceptions to
-  the byte-identical gate.** The new parser must still reject the same inputs (non-zero exit,
-  no output), but needn't match these messages. Exclude them with
-  `dotnet test --filter TestCategory!=ErrorRecovery`.
+  Five tests were tagged `[Category("ErrorRecovery")]`, pinning ANTLR3 error-recovery
+  artifacts (duplicated or misattributed "Unexpected" errors, errors silently dropped after a
+  feature-type error, raw lexer messages) as allowed exceptions to the byte-identical gate.
+  After the ANTLR4 port the gate was relaxed for all syntax error text (see §3.3), so the
+  category was removed and these tests now pin the new, clearer messages.
   Not covered: a fractional `applicationRate` is random, so only its acceptance is tested.
   Also not covered: the bugs below, which crash or are recorded as current behavior.
 
