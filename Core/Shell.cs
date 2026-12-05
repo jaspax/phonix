@@ -25,16 +25,62 @@ namespace Phonix
             UnhandledException = Int32.MaxValue
         }
 
+        // The command line, as ParseArgs() reads it. The files it names are
+        // opened by Open(), separately, since the crash handler also reads
+        // the command line and mustn't recreate them.
         internal class Config
         {
             public string PhonixFile;
-            public TextReader Reader = Console.In;
-            public TextWriter Writer = Console.Out;
+            public string InFile;
             public string OutFile;
+            public string TraceFile;
             public bool DumpJson;
-            public Stream TraceStream;
             public Log.Level LogLevel = Log.Level.Warning;
             public Log.Level WarningLevel = Log.Level.Error;
+
+            public TextReader Reader = Console.In;
+            public TextWriter Writer = Console.Out;
+            public Stream TraceStream;
+
+            public void Open()
+            {
+                try
+                {
+                    if (InFile != null)
+                    {
+                        Reader = File.OpenText(InFile);
+                    }
+                    if (OutFile != null)
+                    {
+                        Writer = File.CreateText(OutFile);
+                    }
+                }
+                catch (FileNotFoundException fex)
+                {
+                    throw new ArgumentException(fex.Message, fex);
+                }
+
+                if (TraceFile != null)
+                {
+                    // created before parsing, so that a file with errors leaves
+                    // an empty trace rather than an old one
+                    try
+                    {
+                        TraceStream = File.Create(TraceFile);
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        throw new ArgumentException(String.Format("Could not create '{0}': {1}", TraceFile, ex.Message), ex);
+                    }
+                }
+            }
+
+            public void Close()
+            {
+                Reader.Close();
+                Writer.Close();
+                TraceStream?.Close();
+            }
         }
 
         public static int Main(params string[] args)
@@ -56,6 +102,7 @@ namespace Phonix
                     callback();
                 }
                 config = ParseArgs(args);
+                config.Open();
 
                 Phonology phono = new Phonology();
                 PhonixParser parser = PhonixParser.FileParser(config.PhonixFile);
@@ -118,9 +165,7 @@ namespace Phonix
                 }
                 if (config != null)
                 {
-                    config.Reader.Close();
-                    config.Writer.Close();
-                    config.TraceStream?.Close();
+                    config.Close();
                 }
             }
 
@@ -200,111 +245,117 @@ namespace Phonix
         {
             var rv = new Config();
 
-            try
+            for (int i = 0; i < args.Length; i++)
             {
-                for (int i = 0; i < args.Length; i++)
+                string arg = args[i];
+
+                switch (arg)
                 {
-                    string arg = args[i];
-
-                    switch (arg)
+                    case "-i":
+                    case "--in":
                     {
-                        case "-i":
-                        case "--in":
+                        if (++i >= args.Length)
                         {
-                            if (++i >= args.Length)
-                            {
-                                throw new ArgumentException("Argument required for " + arg);
-                            }
-                            string file = args[i];
-                            rv.Reader = File.OpenText(file);
-                            break;
+                            throw new ArgumentException("Argument required for " + arg);
                         }
-
-                        case "-o":
-                        case "--out":
-                        {
-                            if (++i >= args.Length)
-                            {
-                                throw new ArgumentException("Argument required for " + arg);
-                            }
-                            string file = args[i];
-                            rv.Writer = File.CreateText(file);
-                            rv.OutFile = file;
-                            break;
-                        }
-
-                        case "-d":
-                        case "--debug":
-                            rv.LogLevel = Log.Level.Debug;
-                            break;
-
-                        case "-q":
-                        case "--quiet":
-                            rv.LogLevel = Log.Level.Error;
-                            break;
-
-                        case "-w":
-                        case "--warn-fatal":
-                            rv.WarningLevel = Log.Level.Warning;
-                            break;
-
-                        case "-v":
-                        case "--verbose":
-                            rv.LogLevel = Log.Level.Verbose;
-                            break;
-
-                        case "--dump-json":
-                            rv.DumpJson = true;
-                            break;
-
-                        case "--trace-json":
-                        {
-                            if (++i >= args.Length)
-                            {
-                                throw new ArgumentException("Argument required for " + arg);
-                            }
-                            string file = args[i];
-                            try
-                            {
-                                rv.TraceStream = File.Create(file);
-                            }
-                            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-                            {
-                                throw new ArgumentException(String.Format("Could not create '{0}': {1}", file, ex.Message), ex);
-                            }
-                            break;
-                        }
-
-                        case "-h":
-                        case "--help":
-                            /* Using an exception here is effective, but kind of gross */
-                            throw new ArgumentException(HelpMessage);
-
-                        case "--version":
-                            /* Using an exception here is effective, but kind of gross */
-                            throw new ArgumentException(VersionMessage);
-
-                        default:
-                            rv.PhonixFile = arg;
-                            break;
+                        rv.InFile = args[i];
+                        break;
                     }
+
+                    case "-o":
+                    case "--out":
+                    {
+                        if (++i >= args.Length)
+                        {
+                            throw new ArgumentException("Argument required for " + arg);
+                        }
+                        rv.OutFile = args[i];
+                        break;
+                    }
+
+                    case "-d":
+                    case "--debug":
+                        rv.LogLevel = Log.Level.Debug;
+                        break;
+
+                    case "-q":
+                    case "--quiet":
+                        rv.LogLevel = Log.Level.Error;
+                        break;
+
+                    case "-w":
+                    case "--warn-fatal":
+                        rv.WarningLevel = Log.Level.Warning;
+                        break;
+
+                    case "-v":
+                    case "--verbose":
+                        rv.LogLevel = Log.Level.Verbose;
+                        break;
+
+                    case "--dump-json":
+                        rv.DumpJson = true;
+                        break;
+
+                    case "--trace-json":
+                    {
+                        if (++i >= args.Length)
+                        {
+                            throw new ArgumentException("Argument required for " + arg);
+                        }
+                        rv.TraceFile = args[i];
+                        break;
+                    }
+
+                    case "-h":
+                    case "--help":
+                        /* Using an exception here is effective, but kind of gross */
+                        throw new ArgumentException(HelpMessage);
+
+                    case "--version":
+                        /* Using an exception here is effective, but kind of gross */
+                        throw new ArgumentException(VersionMessage);
+
+                    default:
+                        rv.PhonixFile = arg;
+                        break;
                 }
-            }
-            catch (FileNotFoundException fex)
-            {
-                throw new ArgumentException(fex.Message, fex);
             }
 
             if (rv.PhonixFile == null)
             {
                 throw new ArgumentException("You must give the name of a Phonix file");
             }
-            if (rv.DumpJson && rv.TraceStream != null)
+            if (rv.TraceFile != null)
             {
-                throw new ArgumentException("--dump-json reads no words, so it can't be combined with --trace-json");
+                if (rv.DumpJson)
+                {
+                    throw new ArgumentException("--dump-json reads no words, so it can't be combined with --trace-json");
+                }
+                foreach (var (other, what) in new[] { (rv.PhonixFile, "Phonix file"), (rv.InFile, "input file"), (rv.OutFile, "output file") })
+                {
+                    if (SamePath(rv.TraceFile, other))
+                    {
+                        throw new ArgumentException(String.Format("--trace-json {0} would overwrite the {1}", rv.TraceFile, what));
+                    }
+                }
             }
 
             return rv;
+        }
+
+        // Whether two paths name the same file, ignoring case where the file
+        // system usually does (links aren't followed)
+        private static bool SamePath(string a, string b)
+        {
+            if (a == null || b == null)
+            {
+                return false;
+            }
+            var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
+            return String.Equals(Path.GetFullPath(a), Path.GetFullPath(b), comparison);
         }
 
         public const string ProjectUrl = "https://github.com/jaspax/phonix";

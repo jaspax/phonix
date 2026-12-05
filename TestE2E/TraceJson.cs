@@ -203,6 +203,19 @@ namespace Phonix.TestE2E
                 .Expect(1, "", "Argument required for --trace-json\n");
         }
 
+        [TestCase("test.phonix", "Phonix file")]
+        [TestCase("words.txt", "input file")]
+        [TestCase("out.txt", "output file")]
+        public void WouldOverwriteAnotherFile(string trace, string what)
+        {
+            var run = new PhonixRun();
+            run.WriteFile("words.txt", "ta\n");
+            run.Run(Inventory, "", "-i", "words.txt", "-o", "out.txt", "--trace-json", trace)
+                .Expect(1, "", $"--trace-json {trace} would overwrite the {what}\n");
+            Assert.That(run.ReadFile("test.phonix"), Is.EqualTo(Inventory));
+            Assert.That(run.ReadFile("words.txt"), Is.EqualTo("ta\n"));
+        }
+
         [Test]
         public void NotWithDumpJson()
         {

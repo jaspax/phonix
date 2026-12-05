@@ -178,7 +178,8 @@ phonix phonix-file -i lexicon --trace-json trace.jsonl
 runs Phonix as usual, and also writes what happens to each word to the file named, as
 [JSON Lines](https://jsonlines.org/): one JSON object per line, each an *event*. The
 output is the same as without `--trace-json`. If the *phonix-file* has errors, the trace
-file is left empty.
+file is left empty. The trace file can't be the *phonix-file*, the lexicon or the `-o`
+file.
 
 For example, with this file:
 
