@@ -1,0 +1,185 @@
+using System;
+
+namespace Phonix.TestE2E
+{
+    using NUnit.Framework;
+
+    // Symbols, diacritics, symbol macros, and how input is pronounced and
+    // output spelled: manual §"Symbols".
+    [TestFixture]
+    public class SymbolsTest
+    {
+        [Test]
+        public void LongestSymbolMatchWins()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + """
+                symbol sk [+cons -son -cont +str -vc +ant -dist +lat]
+                rule r sk => S
+                """, "sk\nask\nsak\n").ExpectOutput("S\naS\nsak\n");
+        }
+
+        [Test]
+        public void MultiSegmentMatchAndAction()
+        {
+            // "s k" is two symbols; "S *" coalesces them into one segment
+            PhonixRun.Program(PhonixRun.StdImports + "rule c s k => S *\n", "ask\nsak\n")
+                .ExpectOutput("aS\nsak\n");
+        }
+
+        [Test]
+        public void SymbolStringSplitsIntoSegments()
+        {
+            // with no symbol "sk", the string "sk" is split into s + k
+            PhonixRun.Program(PhonixRun.StdImports + "rule c sk => S *\n", "ask\nsak\n")
+                .ExpectOutput("aS\nsak\n");
+        }
+
+        [Test]
+        public void UnbalancedRuleAction()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + "rule c s k => S\n", "")
+                .ExpectParseErrors("3: Unbalanced rule action (2 segments before '=>', 1 segments after)");
+        }
+
+        [Test]
+        public void ManualCoalescenceExampleAsWritten()
+        {
+            // Manual error #8: the `sk => S*` example does not parse: `S*` lexes as a
+            // single symbol string, and there is no symbol '*'. It works as `S *`.
+            PhonixRun.Program(PhonixRun.StdImports + "rule c sk => S*\n", "")
+                .ExpectParseErrors(
+                    "3: Couldn't find symbol to match '*'",
+                    "3: Unbalanced rule action (2 segments before '=>', 0 segments after)");
+        }
+
+        [Test]
+        public void NumericSymbolFeatureAndRuleNames()
+        {
+            PhonixRun.Program("""
+                feature 123
+                symbol 7 [+123]
+                symbol 8 [-123]
+                rule 42 [+123] => [-123]
+                """, "7\n").ExpectOutput("8\n");
+        }
+
+        [Test]
+        public void QuotedSymbolWithReservedCharacters()
+        {
+            PhonixRun.Program("""
+                feature f
+                symbol "[x]" [+f]
+                symbol 'y=$' [-f]
+                rule r "[x]" => 'y=$'
+                """, "[x]\n").ExpectOutput("y=$\n");
+        }
+
+        [Test]
+        public void SymbolRedefinitionWarnings()
+        {
+            PhonixRun.Program("""
+                feature f
+                symbol a [+f]
+                symbol a [-f]
+                symbol b [-f]
+                """, "ab\n").Expect(0, "bb\n",
+                    "Symbol a changed from [+f] to [-f]\n" +
+                    "Symbol b is identical to symbol a\n");
+        }
+
+        [Test]
+        public void UnknownInputSymbol()
+        {
+            // the offending word is skipped; later words are still processed
+            PhonixRun.Program(PhonixRun.StdImports, "a%a\nb\n").Expect(0, "b\n",
+                "Couldn't find symbol to match '%a'\n");
+        }
+
+        [Test]
+        public void UnspellableOutput()
+        {
+            // Manual error #8: it says unspellable segments are written as "[?]"; in fact
+            // the full feature matrix is written, with a warning.
+            PhonixRun.Program(PhonixRun.StdImports + "rule r a => [+cons +syll +nas +lat]\n", "ba\n").Expect(0,
+                "b[-bk +cons -fr -hi +lat +lo +nas +son +str +syll]\n",
+                "Unable to match any symbol to [-bk +cons -fr -hi +lat +lo +nas +son +str +syll]\n");
+        }
+
+        [Test]
+        public void DiacriticAddedToOutput()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + """
+                import std.symbols.diacritics
+                rule nas [-cons] => [+nas] / _ [+nas]
+                """, "am\n").ExpectOutput("a~m\n");
+        }
+
+        [Test]
+        public void DiacriticWithoutBaseSymbol()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + "import std.symbols.diacritics\n", "~a\na~\n")
+                .Expect(0, "a~\n", "Couldn't find symbol to match '~a'\n");
+        }
+
+        [Test]
+        public void DiacriticParameterTakesNoValue()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + "symbol ~ (diacritic=1) [+nas]\n", "")
+                .ExpectParseErrors("3: Invalid value for diacritic: 1");
+        }
+
+        [Test]
+        public void SymbolMatchIsStrictButSymbolMacroIsNot()
+        {
+            // manual §"Symbol Macros": `a` matches only exactly /a/, while `[(o)]`
+            // matches /o/ with any diacritics and preserves them
+            PhonixRun.Program(PhonixRun.StdImports + """
+                import std.symbols.diacritics
+                rule strict a => e
+                rule macro [(o)] => [(u)]
+                """, "a\na~\no\no~\n").ExpectOutput("e\na~\nu\nu~\n");
+        }
+
+        [Test]
+        public void SymbolMacroCombinedWithFeatureValue()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + """
+                import std.symbols.diacritics
+                rule m [(a) +nas] => [(e)]
+                """, "a~\na\n").ExpectOutput("e~\na\n");
+        }
+
+        [Test]
+        public void SymbolMacroInContext()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + """
+                import std.symbols.diacritics
+                rule m [+cons] => [+vc] / [(a)] _
+                """, "ap\na~p\nep\n").ExpectOutput("ab\na~b\nep\n");
+        }
+
+        [Test]
+        public void SymbolMacroWithMultipleSegments()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + "rule r [(ab)] => c\n", "")
+                .ExpectParseErrors(
+                    "3: Symbol string (ab) has multiple segments where only one segment is allowed",
+                    "3: Unexpected ']'");
+        }
+
+        [Test]
+        public void UnicodeSymbols()
+        {
+            // via -i/-o files so the test doesn't depend on the console encoding
+            var run = new PhonixRun();
+            run.WriteFile("in.txt", "☃ö\n");
+            run.Run("""
+                feature f
+                symbol ☃ [+f]
+                symbol ö [-f]
+                rule r ☃ => ö
+                """, "", "-i", "in.txt", "-o", "out.txt").Expect(0, "", "");
+            Assert.That(run.ReadFile("out.txt"), Is.EqualTo("öö\n"));
+        }
+    }
+}

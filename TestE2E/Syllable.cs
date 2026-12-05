@@ -136,5 +136,134 @@ namespace Phonix.TestE2E
             phono.ValidateSyllableRule("biu", "<b :: i : u>");
             phono.End();
         }
+
+        // --- manual §"Syllable parameters": the `alona` examples ---
+
+        private const string AlonaTemplate = "onset [+cons] nucleus [-cons +son] coda [+cons]";
+
+        [Test]
+        public void ManualAlonaDefault()
+        {
+            var phono = new PhonixWrapper().StdImports().Append("syllable " + AlonaTemplate);
+            phono.Start("-d");
+            phono.ValidateSyllableRule("alona", "<a>  <l :: o>  <n :: a>");
+            phono.End();
+        }
+
+        [Test]
+        public void ManualAlonaOnsetRequired()
+        {
+            var phono = new PhonixWrapper().StdImports().Append("syllable (onsetRequired) " + AlonaTemplate);
+            phono.Start("-d");
+            phono.ValidateSyllableRule("alona", "a <l :: o>  <n :: a>");
+            phono.End();
+        }
+
+        [Test]
+        public void ManualAlonaOnsetAndCodaRequired()
+        {
+            var phono = new PhonixWrapper().StdImports().Append("syllable (onsetRequired codaRequired) " + AlonaTemplate);
+            phono.Start("-d");
+            phono.ValidateSyllableRule("alona", "a <l :: o : n> a");
+            phono.End();
+        }
+
+        [Test]
+        public void ManualAlonaCodaRequired()
+        {
+            var phono = new PhonixWrapper().StdImports().Append("syllable (codaRequired) " + AlonaTemplate);
+            phono.Start("-d");
+            phono.ValidateSyllableRule("alona", "<a : l>  <o : n> a");
+            phono.End();
+        }
+
+        // --- syllable rules and parameters ---
+
+        [Test]
+        public void SyllabificationIsNotRedoneAfterChanges()
+        {
+            // nothing syllabifies "pt"; the vowel inserted afterwards stays
+            // unsyllabified too, so every segment is marked
+            PhonixRun.Program(PhonixRun.StdImports + """
+                syllable onset [+cons] nucleus [-cons +son]
+                rule ins * => a / p _
+                rule mark [<*syllable>] => k
+
+                """, "pt\n").ExpectOutput("kkk\n");
+        }
+
+        [Test]
+        public void PersistentSyllabification()
+        {
+            // with (persist), the insertion triggers resyllabification: <p :: a> t
+            PhonixRun.Program(PhonixRun.StdImports + """
+                syllable (persist) onset [+cons] nucleus [-cons +son]
+                rule ins * => a / p _
+                rule mark [<*syllable>] => k
+
+                """, "pt\n").ExpectOutput("pak\n");
+        }
+
+        [Test]
+        public void NucleusOnlyTemplate()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + """
+                syllable nucleus [-cons +son]
+                rule m [<*syllable>] => x
+
+                """, "pat\n").ExpectOutput("xax\n");
+        }
+
+        [Test]
+        public void ManualCodaDevoicing()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + """
+                syllable onset [+cons] nucleus [-cons +son] coda [+cons]
+                rule coda-devoice [-son +cons <coda>] => [-vc]
+
+                """, "badbo\nbad\n").ExpectOutput("batbo\nbat\n");
+        }
+
+        [Test]
+        public void ManualDeleteUnsyllabified()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + """
+                syllable onset [+cons] nucleus [-cons +son]
+                rule delete-unsyllabified [<*syllable>] => *
+
+                """, "pat\nspa\n").ExpectOutput("pa\npa\n");
+        }
+
+        [Test]
+        public void ManualEpentheticI()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + """
+                syllable onset [+cons] nucleus [-cons +son]
+                rule epenthetic-i * => i / _ [+cons <*syllable>]
+
+                """, "pat\nspa\n").ExpectOutput("pait\nispa\n");
+        }
+
+        [Test]
+        public void SyllableWithoutNucleus()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + "syllable onset [+cons] coda [+cons]\n", "")
+                .ExpectParseErrors("3: Unexpected 'coda'");
+        }
+
+        [Test]
+        public void InvalidNucleusPreference()
+        {
+            PhonixRun.Program(PhonixRun.StdImports + "syllable (nucleusPreference=middle) nucleus []\n", "")
+                .ExpectParseErrors("3: Invalid value for nucleusPreference: middle");
+        }
+
+        [Test]
+        public void NucleusPreferenceWithoutValue()
+        {
+            // the message really is "<empty", with no closing bracket
+            PhonixRun.Program(PhonixRun.StdImports + "syllable (nucleusPreference) nucleus []\n", "")
+                .ExpectParseErrors("3: Invalid value for nucleusPreference: <empty");
+        }
     }
 }

@@ -1,0 +1,4 @@
+# Check out text files with LF on every platform. The embedded Resx/ resources
+# (std.* and version) and the expected outputs in the tests must be the same
+# bytes on Windows as on Linux/macOS.
+* text=auto eol=lf

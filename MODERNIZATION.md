@@ -196,7 +196,7 @@ hardens it into a **behavioral-equivalence gate** *before* the parser is touched
   Include the exact `std.*` resources and version in the snapshot's provenance. If any
   behavioral drift is suspected from the Mono→.NET move itself, spot-check a few goldens against
   a one-time legacy run.
-- [ ] **7.2 Enrich the E2E corpus before migration.** Add `.phonix` programs that exercise
+- [x] **7.2 Enrich the E2E corpus before migration.** Add `.phonix` programs that exercise
   language features the current corpus under-covers, each with frozen input→output fixtures.
   Target full coverage of the surface the parser must preserve: every feature type
   (unary/binary/scalar/node), feature-value groups, symbol/diacritic/composite declarations,
@@ -204,6 +204,60 @@ hardens it into a **behavioral-equivalence gate** *before* the parser is touched
   (action/context/step/backstep/deleting/inserting/multi), rule ordering/persistence,
   syllable declarations, and representative error cases with exact messages. These lock the
   contract so no unintentional behavior change can slip through §3.
+  > **Done.** The E2E suite grew from 83 to 203 tests, organized by manual section in
+  `Features.cs`, `Symbols.cs`, `Syntax.cs`, `Rules.cs`, `Imports.cs`, `Syllable.cs` and
+  `CommandLine.cs`. The work was a gap analysis of `Phonix.g` and every section of the
+  manual; each gap was probed against the current binary, and the tests record *current*
+  behavior. Most new tests use `PhonixRun`, which asserts a run's exact stdout, stderr and
+  exit code. Coverage now includes:
+  - every feature type and parameter, plus each parameter error
+  - every rule example in the manual, and all rule and syllable parameters
+  - bare and quoted strings, comments
+  - longest-match and multi-segment symbols, diacritics, symbol macros
+  - nested and relative imports, the IPA resources
+  - every CLI option and exit code
+  - exact `-d`/`-v` traces, which print each rule's parsed structure
+  
+  Five tests are tagged `[Category("ErrorRecovery")]`. They pin ANTLR3 error-recovery
+  artifacts: duplicated or misattributed "Unexpected" errors, errors silently dropped after a
+  feature-type error, and the raw lexer message for a comment at EOF without a newline. A new
+  parser is unlikely to reproduce these naturally. **Decided: these are allowed exceptions to
+  the byte-identical gate.** The new parser must still reject the same inputs (non-zero exit,
+  no output), but needn't match these messages. Exclude them with
+  `dotnet test --filter TestCategory!=ErrorRecovery`.
+  Not covered: a fractional `applicationRate` is random, so only its acceptance is tested.
+  Also not covered: the bugs below, which crash or are recorded as current behavior.
+
+  **Bugs found** (not fixed; current behavior is recorded where it's deterministic). Filed as
+  GitHub issues: crashes #4 and #5, wrong results #6 and #7, manual errors #8, and the
+  precomposed-input feature request #9.
+  - `filter=<symbol>` crashes the Release build with a NullReferenceException; the Debug
+    build fails a `Debug.Assert`. The manual says a filter "may be a feature matrix or a
+    symbol". *No test, since a crash isn't a baseline.* (#4)
+  - `import sub/file.phonix` crashes (uncaught `DirectoryNotFoundException`) unless `sub/`
+    exists relative to the working directory, so subdirectory imports never fall back to
+    the importing file's directory. *No test.* (#5)
+  - An excluded context with only a left boundary (`// $ _`) never matches, so the rule
+    applies word-initially anyway (`RulesTest.ExcludedContextWithLeftBoundaryOnly`). The
+    right-boundary form works. (#6)
+  - `-w` has no effect together with `-q` (`CommandLineTest.WarnFatalHasNoEffectWhenQuiet`). (#7)
+  - Input in precomposed Unicode (e.g. U+0129 `ĩ`) isn't recognized. The IPA symbols use
+    base letter + combining mark, and input isn't normalized. Filed as a *possible feature*,
+    not a committed one (#9).
+  - Inconsistent message wording: "is not a BinaryFeature feature" / "ScalarFeature" (class
+    names) vs "is not a unary or node feature"; "Invalid value for nucleusPreference: <empty".
+
+  **Manual errors**, to fix during the §4 conversion (#8):
+  - `sk => S*` doesn't parse (`S*` is one symbol string); it must be `S *`.
+  - The stress-diacritic example `symbol ' (diacritic) [+stress]` can't parse (a bare string
+    can't start with `'`), and `stress` isn't in std.features.
+  - Unspellable output is written as the feature matrix, not `[?]`.
+  - `foo()` is listed as an invalid name but parses (empty parameter list).
+  - With std.symbols, the cluster-spirantization, nasal-assimilation and lower-all-vowels
+    examples produce feature matrices, not the claimed symbols (`afta`, `nm`, …).
+  - The install section still describes Mono and the `.deb` (see 4.2).
+  - §"Rule parameters": the prose says the example uses `direction=left-to-right`; it uses
+    `right-to-left`.
 - [ ] **7.3 Make the gate executable in CI.** A job that runs the full E2E suite against the
   baseline snapshot and fails on *any* diff, wired to block the §3 PRs. Run it against both the
   old and the new parser during the transition so equivalence is proven continuously, not once.
