@@ -49,24 +49,34 @@ everything else passes, CI also republishes the wiki from `doc/src/`.
 
 # Release Checklist
 
-1. Update `Resx/version` to the new version number
-2. Write the new version's section in `CHANGELOG.md` from the history since the last
-   release (`git log v$PREVIOUS..master`, plus the merged PRs and closed issues). PRs don't
-   add changelog entries themselves, so this is where they're written
+1. Update `Resx/version` to the new version number (e.g. `0.9`)
+2. Write the new version's section in `CHANGELOG.md` (`## 0.9 (05 Dec 2026)`) from the
+   history since the last release (`git log v$PREVIOUS..master`, plus the merged PRs and
+   closed issues). PRs don't add changelog entries themselves, so this is where they're
+   written. The section becomes the release notes
 3. Ensure that all issues slated for the release are fixed
-4. Update the docs on the GitHub project page
-5. Run through the release process below
+4. Merge those changes to `master` and make sure CI is green
+5. Tag the release, as below
 
 ## Release Process
 
-(Interim, until release automation lands: see MODERNIZATION.md §6.2.)
+Releases are automated (`.github/workflows/release.yml`). Tag the `master` commit you're
+releasing with `v` plus the version in `Resx/version`, and push the tag:
 
-Make sure CI is green on `master` for the commit you're releasing, then tag it:
-
-    git tag -a v$VERSION -m "$MESSAGE"
+    git tag -a v$VERSION -m "Phonix $VERSION"
     git push origin v$VERSION
 
-Create a GitHub Release for the tag. From the CI run for that commit, download the
-`phonix-linux-x64`, `phonix-win-x64` and `phonix-osx-arm64` artifacts and attach the
-binaries to the release, renamed to `phonix-linux-x64`, `phonix-win-x64.exe` and
-`phonix-osx-arm64` (the names the README tells users to look for).
+The workflow then:
+
+1. checks that the tag matches `Resx/version` and that `CHANGELOG.md` has a section for
+   that version, and stops if not;
+2. runs the full CI (`ci.yml`) on the tagged commit: build, unit and E2E tests, publish,
+   and E2E against the published binary on Linux, Windows and macOS;
+3. creates the GitHub Release "Phonix $VERSION" with that changelog section as its notes,
+   attaching the binaries CI built and tested under the names the README tells users to
+   download: `phonix-linux-x64`, `phonix-win-x64.exe` and `phonix-osx-arm64`.
+
+If a step fails, fix the problem, then delete the tag (`git push origin :v$VERSION`) and
+push it again. (`.github/release-notes.sh $VERSION` prints the notes the release will get.)
+The manual needs no release step: the wiki is republished from `doc/src/` on every push
+to `master`.

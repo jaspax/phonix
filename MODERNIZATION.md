@@ -224,12 +224,19 @@ and is currently empty locally.
   > **Done.** `.github/workflows/ci.yml` runs on Ubuntu, Windows and macOS: build, unit tests,
   E2E tests, then publish plus E2E against the published binary, and uploads the binary as an
   artifact. A `docs` job builds the manual with mdBook and uploads it as `phonix-manual`.
-- [ ] **6.2 Release automation** — tag → build self-contained binaries + manual (PDF/HTML) →
+- [x] **6.2 Release automation** — tag → build self-contained binaries + manual (PDF/HTML) →
   attach to a GitHub Release. `CONTRIBUTING.md` currently describes an interim manual process
   (tag, then attach the CI artifacts). Asset names are already fixed by the README:
   `phonix-linux-x64`, `phonix-win-x64.exe`, `phonix-osx-arm64`. Note that
   `actions/upload-artifact` drops the Unix executable bit, so the release job should restore
   it or ship `.tar.gz` archives for Linux and macOS.
+  > **Done.** Pushing a tag `v<version>` runs `.github/workflows/release.yml`. It checks the
+  tag against `Resx/version` and `CHANGELOG.md`, runs the whole of `ci.yml` (now also a
+  reusable workflow) on the tagged commit, then creates the GitHub Release with the
+  changelog section as notes (`.github/release-notes.sh`) and the tested binaries
+  attached under the README's names. Raw binaries rather than archives: a browser download
+  never keeps the executable bit, so the README's `chmod +x` step is needed either way. The
+  manual isn't attached; it lives on the wiki. First used for 0.9.
 - [ ] **6.3 File these numbered items as GitHub issues.** (`CONTRIBUTING.md` has already been
   rewritten for the dotnet build.)
 

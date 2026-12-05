@@ -1,0 +1,73 @@
+name: Release
+
+# Push a tag v<version> (matching Resx/version, with a section for that version in
+# CHANGELOG.md) to build, test and publish a GitHub Release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: version
+        name: Check the tag against Resx/version and CHANGELOG.md
+        run: |
+          version="$(tr -d '[:space:]' < Resx/version)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match Resx/version ($version); expected v$version"
+            exit 1
+          fi
+          .github/release-notes.sh "$version" > /dev/null
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # the full CI: build, unit and E2E tests, publish, and E2E against the published
+  # binaries on every platform. Its binaries are the ones released.
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: write   # ci.yml's wiki job asks for it (and is skipped for tags)
+
+  release:
+    name: publish release
+    needs: [check, ci]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the release
+      actions: read     # download this run's artifacts
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Collect the binaries
+        run: |
+          gh run download "$GITHUB_RUN_ID" --dir artifacts
+          mkdir release
+          # asset names are the ones the README tells users to download
+          cp artifacts/phonix-linux-x64/phonix     release/phonix-linux-x64
+          cp artifacts/phonix-osx-arm64/phonix     release/phonix-osx-arm64
+          cp artifacts/phonix-win-x64/phonix.exe   release/phonix-win-x64.exe
+          ls -l release
+
+      - name: Create the release
+        run: |
+          .github/release-notes.sh "$VERSION" > notes.md
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --verify-tag \
+            --title "Phonix $VERSION" \
+            --notes-file notes.md
