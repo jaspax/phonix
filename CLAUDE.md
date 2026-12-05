@@ -19,7 +19,7 @@ phonix language.phonix -i input_wordlist.txt -o output_wordlist.txt
 Rules operate on **distinctive features**, not string matching — e.g.
 `[+cons +hi] => [-ant +dist] / _ [+fr]` ("a consonant that is high becomes non-anterior and
 distributed before a front vowel"). See `examples/romanian.phonix` for a complete program
-and `doc/phonix.texinfo` for the full language reference.
+and `doc/src/` (the Markdown manual) for the full language reference.
 
 The implementation is C# on .NET 10. A modernization effort (parser, docs, CI, packaging)
 is under way; see `MODERNIZATION.md` for status.
@@ -34,7 +34,7 @@ is under way; see `MODERNIZATION.md` for status.
 | `Test/` | NUnit 4 unit tests, mirroring `Core/` file-for-file. |
 | `TestE2E/` | End-to-end tests that run the locally built `phonix` executable as a child process against fixture inputs (e.g. `examples/romanian.*`). |
 | `examples/` | Sample programs with paired `.input` / `.output` fixtures used by the E2E tests. |
-| `doc/` | The reference manual (`phonix.texinfo`) plus DocBook / man-page artifacts. |
+| `doc/` | The reference manual: Markdown chapters in `doc/src/` (ordered by `SUMMARY.md`), built into a website with mdBook (`book.toml`, `make doc`). |
 | `.github/workflows/` | CI: build, unit and E2E tests, publish, and E2E against the published binary, on Linux/Windows/macOS. |
 | `wiki/` | Git submodule for the project wiki (currently empty/uninitialized; being moved to the GitHub project wiki). |
 
@@ -108,8 +108,11 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
   `dotnet publish Core -c Release -r <rid>` or `make publish [RID=...]` → `dist/<rid>/`.
   Supported RIDs: `linux-x64`, `win-x64`, `osx-arm64`. Trimming is on, so if you add
   reflection-heavy code, check `make testpublish` (E2E against the published binary).
-- The `Makefile` holds only convenience wrappers (`build`, `test`, `publish`) and
-  the texinfo `doc` targets.
+- The `Makefile` holds only convenience wrappers (`build`, `test`, `publish`, `doc`).
+- **The manual** is Markdown built by mdBook (`make doc` → `doc/book/`). A language change
+  should update the relevant chapter in `doc/src/language/`. The stdlib listings, the
+  Romanian example and the license are `{{#include}}`d from the real files; don't paste
+  copies.
 
 ## Conventions
 
