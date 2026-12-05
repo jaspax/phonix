@@ -36,6 +36,11 @@ discussed under [Node Features](#node-features).
 
 These feature types are discussed in detail in the following sections.
 
+A feature may be declared more than once, which commonly happens when two imported files
+both declare it. A later declaration with the same type has no effect: the first one is
+kept. A later declaration with a different type is an error, since the symbols and rules
+declared in between would keep the old feature, which no later declaration could refer to.
+
 ## Unary Features
 
 The following example declares a unary feature ‘`un`’:

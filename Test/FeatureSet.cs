@@ -155,37 +155,31 @@ namespace Phonix.Test
         }
 
         [Test]
-        public void FeatureRedefined()
+        public void FeatureRedeclaredWithAnotherType()
         {
-            int calledRedefined = 0;
-            Feature gotFeature = null;
-            bool gotTest = false;
-
             var fs = new FeatureSet();
-            var oldTest = new UnaryFeature("test");
+            var unary = new UnaryFeature("test");
+            fs.Add(unary);
+
+            var ex = Assert.Throws<FeatureRedeclaredException>(() => fs.Add(new BinaryFeature("test")));
+            Assert.That(ex.Message, Is.EqualTo("Feature 'test' is already a unary feature and can't be redeclared as a binary feature"));
+            ClassicAssert.AreSame(unary, fs.Get<Feature>("test"));
+        }
+
+        [Test]
+        public void FeatureRedeclaredWithTheSameType()
+        {
+            int calledDefined = 0;
+            var fs = new FeatureSet();
+            fs.FeatureDefined += f => calledDefined++;
             var bf = new BinaryFeature("test");
-            var bf2 = new BinaryFeature("test");
-
-            fs.FeatureRedefined += (old, newer) => 
-            { 
-                calledRedefined++; 
-                gotFeature = newer; 
-                if (old == oldTest)
-                    gotTest = true;
-            };
-
-            fs.Add(oldTest);
             fs.Add(bf);
 
-            ClassicAssert.AreEqual(1, calledRedefined);
-            ClassicAssert.IsTrue(gotTest);
-            ClassicAssert.AreSame(bf, gotFeature);
+            // the first declaration is kept
+            fs.Add(new BinaryFeature("test"));
 
-            // check that adding an identical feature doesn't result in overwrite
-            fs.Add(bf2);
-
-            ClassicAssert.AreEqual(1, calledRedefined);
-            ClassicAssert.AreSame(fs.Get<Feature>(bf.Name), bf);
+            ClassicAssert.AreEqual(1, calledDefined);
+            ClassicAssert.AreSame(bf, fs.Get<Feature>("test"));
         }
     }
 }

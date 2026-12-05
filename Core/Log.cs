@@ -37,7 +37,6 @@ namespace Phonix
             // wouldn't otherwise be printed (-q).
             if (LogLevel >= Level.Warning || ErrorLevel >= Level.Warning)
             {
-                _phono.FeatureSet.FeatureRedefined += this.LogFeatureRedefined;
                 _phono.SymbolSet.SymbolRedefined += this.LogSymbolRedefined;
                 _phono.SymbolSet.SymbolDuplicate += this.LogSymbolDuplicate;
                 _phono.RuleSet.RuleRedefined += this.LogRuleRedefined;
@@ -69,7 +68,6 @@ namespace Phonix
             _parser.ParseEnd -= this.LogParseEnd;
 
             _phono.FeatureSet.FeatureDefined -= this.LogFeatureDefined;
-            _phono.FeatureSet.FeatureRedefined -= this.LogFeatureRedefined;
 
             _phono.SymbolSet.SymbolDefined -= this.LogSymbolDefined;
             _phono.SymbolSet.SymbolRedefined -= this.LogSymbolRedefined;
@@ -119,11 +117,6 @@ namespace Phonix
         private void LogFeatureDefined(Feature f)
         {
             WriteLog(Level.Debug, "{0} {1} defined", f.TypeName, f.Name);
-        }
-
-        private void LogFeatureRedefined(Feature old, Feature newer)
-        {
-            WriteLog(Level.Warning, "{0} {1} overwrites {2} {3}", newer.TypeName, newer.Name, old.TypeName, old.Name);
         }
 
         private void LogSymbolDefined(Symbol s)

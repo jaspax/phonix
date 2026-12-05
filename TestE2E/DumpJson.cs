@@ -47,16 +47,17 @@ namespace Phonix.TestE2E
         public void FilesAndVersions()
         {
             var run = new PhonixRun();
-            run.WriteFile("inv.phonix", Inventory);
-            run.Run("import inv.phonix\nimport std.features\n", "", "--dump-json");
+            // (not Inventory, which declares nas with a type that std.features doesn't)
+            run.WriteFile("tone.phonix", "feature tone (type=scalar min=1 max=3)\n");
+            run.Run("import tone.phonix\nimport std.features\n", "", "--dump-json");
             var dump = JsonNode.Parse(run.Stdout);
 
             Assert.That((int) dump["schemaVersion"], Is.EqualTo(1));
             Assert.That((string) dump["phonixVersion"], Is.Not.Empty);
             AssertJson($$"""
                 [
-                    {"path": {{JsonValue.Create(run.PhonixFile).ToJsonString()}}, "imports": ["inv.phonix", "std.features"]},
-                    {"path": "inv.phonix", "imports": []},
+                    {"path": {{JsonValue.Create(run.PhonixFile).ToJsonString()}}, "imports": ["tone.phonix", "std.features"]},
+                    {"path": "tone.phonix", "imports": []},
                     {"path": "std.features", "imports": []}
                 ]
                 """, dump["files"]);

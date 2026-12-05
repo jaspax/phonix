@@ -15,11 +15,6 @@ namespace Phonix.Test
         {
             Phonology phono = new Phonology();
 
-            phono.FeatureSet.FeatureRedefined += (f1, f2) => 
-            { 
-                Assert.Fail(String.Format("Duplicate features: {0}, {1}", f1, f2));
-            };
-
             phono.SymbolSet.SymbolRedefined += (s1, s2) => 
             { 
                 Assert.Fail(String.Format("Redefined symbols: {0}, {1}", s1, s2));
