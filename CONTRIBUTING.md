@@ -36,10 +36,16 @@ grammar (these are committed, so this is only needed after editing `Phonix.g`)
 rebuilds on every change. The standard library listings, the Romanian example and the
 license are pulled in with `{{#include}}` from the real files, so they can't go stale
 
+**The manual's source is `doc/src/`.** The [project wiki](https://github.com/jaspax/phonix/wiki)
+is generated from it by `doc/mkwiki.py` (one page per chapter, with a sidebar and the
+included files expanded), and republished by CI on every push to `master`. Edits made on the
+wiki itself are overwritten, so change the Markdown in `doc/src/` instead
+
 CI (`.github/workflows/ci.yml`) runs the build, both test suites, and a publish plus
 end-to-end run of the published binary on Linux, Windows and macOS for every push to
 `master` and every pull request. The published binaries are attached to each CI run as
-artifacts.
+artifacts, and so is the built manual (`phonix-manual`). On pushes to `master`, once
+everything else passes, CI also republishes the wiki from `doc/src/`.
 
 # Release Checklist
 

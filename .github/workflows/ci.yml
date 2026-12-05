@@ -103,3 +103,37 @@ jobs:
           name: phonix-manual
           path: doc/book
           if-no-files-found: error
+
+  # doc/src is the source of truth for the manual: every push to master
+  # regenerates the GitHub wiki from it, replacing whatever the wiki held.
+  wiki:
+    name: publish wiki
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [test, docs]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the wiki is pushed with GITHUB_TOKEN
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check out the wiki
+        run: git clone "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git" wiki
+
+      - name: Generate the wiki pages
+        run: |
+          # start from an empty tree so pages removed from doc/src disappear too
+          git -C wiki rm -q --ignore-unmatch '*.md'
+          python3 doc/mkwiki.py . wiki
+
+      - name: Publish
+        working-directory: wiki
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki is already up to date"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Update the manual from doc/src at ${GITHUB_SHA::7}"
+          git push -q origin HEAD

@@ -34,9 +34,8 @@ is under way; see `MODERNIZATION.md` for status.
 | `Test/` | NUnit 4 unit tests, mirroring `Core/` file-for-file. |
 | `TestE2E/` | End-to-end tests that run the locally built `phonix` executable as a child process against fixture inputs (e.g. `examples/romanian.*`). |
 | `examples/` | Sample programs with paired `.input` / `.output` fixtures used by the E2E tests. |
-| `doc/` | The reference manual: Markdown chapters in `doc/src/` (ordered by `SUMMARY.md`), built into a website with mdBook (`book.toml`, `make doc`). |
+| `doc/` | The reference manual: Markdown chapters in `doc/src/` (ordered by `SUMMARY.md`), built into a website with mdBook (`book.toml`, `make doc`) and published to the GitHub wiki by `mkwiki.py`. |
 | `.github/workflows/` | CI: build, unit and E2E tests, publish, and E2E against the published binary, on Linux/Windows/macOS. |
-| `wiki/` | Git submodule for the project wiki (currently empty/uninitialized; being moved to the GitHub project wiki). |
 
 ## Architecture
 
@@ -112,7 +111,9 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
 - **The manual** is Markdown built by mdBook (`make doc` → `doc/book/`). A language change
   should update the relevant chapter in `doc/src/language/`. The stdlib listings, the
   Romanian example and the license are `{{#include}}`d from the real files; don't paste
-  copies.
+  copies. `doc/src/` is the **source of truth**: CI regenerates the GitHub wiki from it
+  (`doc/mkwiki.py`) on every push to `master`, overwriting edits made on the wiki. Never
+  edit the wiki directly.
 
 ## Conventions
 
@@ -137,4 +138,3 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
 
 - The default branch (on GitHub and locally) is `master`; there is no `main`. Do work on a
   feature branch and open PRs against `master`.
-- The `wiki/` submodule points at an external wiki repo — don't expect it populated locally.

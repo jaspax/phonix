@@ -201,10 +201,21 @@ readable formats; texinfo is just unpleasant to author now. Note `doc/` already 
 The `wiki/` git submodule (pointing at an external repo) is an abandoned/incomplete migration
 and is currently empty locally.
 
-- [ ] **5.1 Stand up the GitHub project wiki** and move installation + usage + narrative docs
+- [x] **5.1 Stand up the GitHub project wiki** and move installation + usage + narrative docs
   there (the README already links to `/wikis/*-installation` pages that need real homes).
-- [ ] **5.2 Remove the stale submodule** (`.gitmodules` + `wiki/`) once content is migrated.
-- [ ] **5.3 Reconcile README links** to point at the GitHub wiki.
+  > **Done as a direct copy of the manual** (`doc/src/`): one wiki page per chapter, with
+  chapter links rewritten as page links, a `_Sidebar.md` in `SUMMARY.md` order, and the
+  `{{#include}}`d files (stdlib listings, Romanian example, license) expanded inline, since
+  the wiki can't include files. Nothing new was added. The old GitLab wiki
+  (`gitlab.com:jaspax/phonix.wiki.git`) only held installation notes, made obsolete by the
+  single-binary releases, so nothing was migrated from it.
+  **`doc/src/` is the source of truth:** `doc/mkwiki.py` generates the wiki, and the CI
+  `wiki` job republishes it on every push to `master` (after the tests and the docs build
+  pass), so the wiki and the mdBook site can't drift.
+- [x] **5.2 Remove the stale submodule** (`.gitmodules` + `wiki/`) once content is migrated.
+- [x] **5.3 Reconcile README links** to point at the GitHub wiki.
+  > The old `/wikis/*-installation` links were already gone; the README now links to the wiki
+  for the full manual.
 
 ## 6. CI / GitHub integration
 

@@ -3,7 +3,10 @@
 **Phonix** is a domain-specific language for modeling phonological transformations, both
 synchronic linguistic processes and diachronic sound changes. It uses a simple notation to
 represent phonological rules that is very similar to the standard notation used in
-linguistic texts. Here's a sample from the Romanian example included in Phonix:
+linguistic texts. **[Read the manual on the wiki](https://github.com/jaspax/phonix/wiki)**
+for the full language reference.
+
+Here's a sample from the Romanian example included in Phonix:
 
     import std.features 
     import std.symbols
@@ -39,6 +42,9 @@ other common scripting tools. You invoke it on the command line like this:
 Phonix is a single self-contained executable for Linux, Windows and macOS: there is no
 runtime or anything else to install. Run `phonix -h` for a summary of the command-line
 options.
+
+The full manual, including the Phonix language reference, is on the
+[project wiki](https://github.com/jaspax/phonix/wiki).
 
 # Installation
 
