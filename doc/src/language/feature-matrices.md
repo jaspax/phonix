@@ -48,5 +48,6 @@ rule lower-all-vowels
 Note that you *must* include the second set of brackets around a feature macro, as shown
 in the example above.
 
-Feature macros are expanded when your Phonix file is parsed. If you run your file in debug
-mode, Phonix will show you what your rules look like after macros have been expanded.
+Feature macros are expanded when your Phonix file is parsed. If you run your file in
+verbose mode (`-v`), Phonix will show you what your rules look like after macros have been
+expanded (see [Debugging your rules](../usage.md#debugging-your-rules)).

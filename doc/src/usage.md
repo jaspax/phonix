@@ -12,7 +12,8 @@ In order to use Phonix, you need two things:
 
 2.  The lexicon for your phonology—the underlying or ancestral forms before any rules or
     sound changes are applied to them—written with the symbols defined in your Phonix
-    file. Phonix can read your lexicon from standard input or from a file.
+    file. Phonix can read your lexicon from standard input or from a file (see
+    [The lexicon](#the-lexicon)).
 
 The Phonix language is described in detail in [The Phonix Language](language/index.md).
 This section describes how to invoke `phonix` to run your phonology files.
@@ -40,7 +41,8 @@ messages.
 
 `-d`; `--debug`  
 When this option is given, Phonix writes a variety of diagnostic messages to the standard
-error stream to aid in debugging your phonology.
+error stream to aid in debugging your phonology. See
+[Debugging your rules](#debugging-your-rules).
 
 `-v`; `--verbose`  
 When this option is given, Phonix logs verbosely to the standard error stream. This
@@ -56,6 +58,212 @@ Prints a summary of the command-line options.
 
 `--version`  
 Prints the version of Phonix.
+
+## The lexicon
+
+The lexicon is plain text with **one word per line**. Each word is written with the
+symbols your Phonix file defines, exactly as you would write them in a rule, with no spaces
+or other separators between the symbols. Phonix writes its output in the same format: one
+word per line, in the same order as the input, spelled with the same symbols.
+
+Some details:
+
+- A blank line in the input gives a blank line in the output.
+- A word can't contain a space or any character that isn't part of a symbol. If a line
+  can't be read as a sequence of symbols, Phonix prints an error such as
+  `Couldn’t find symbol to match ' pa'` to the standard error stream and leaves that
+  word out of the output, so the output then has one line fewer than the input.
+- Both Unix (`\n`) and Windows (`\r\n`) line endings are accepted.
+
+The examples below use this Phonix file, `voicing.phonix`, which voices obstruents
+between vowels:
+
+```text
+import std.features
+import std.symbols
+
+rule intervocalic-voicing
+    [+cons -son] => [+vc] / [-cons] _ [-cons]
+```
+
+### Using lexicon files
+
+Given a lexicon file `words.txt`:
+
+```text
+apa
+asa
+pata
+koto
+```
+
+this command reads the words from `words.txt` and writes the results to `surface.txt`:
+
+```text
+phonix voicing.phonix -i words.txt -o surface.txt
+```
+
+`surface.txt` then contains:
+
+```text
+aba
+aza
+pada
+kodo
+```
+
+Without `-o`, the results are written to the screen (standard output) instead, so you can
+also redirect them or pipe them into another program:
+
+```text
+phonix voicing.phonix -i words.txt > surface.txt
+phonix voicing.phonix -i words.txt | sort
+```
+
+Without `-i`, Phonix reads the lexicon from standard input, so it can be the end of a
+pipeline too:
+
+```text
+cat words.txt | phonix voicing.phonix
+```
+
+### Interactive use
+
+If you run Phonix without `-i` and without redirecting its input, it reads words as you
+type them. Type a word and press Enter, and Phonix prints the result straight away. This is
+a quick way to try out your rules:
+
+```text
+$ phonix voicing.phonix
+apa
+aba
+koto
+kodo
+```
+
+Here `apa` and `koto` are what you typed, and `aba` and `kodo` are Phonix’s answers.
+Error messages, such as a word that can’t be read, appear on the screen as well. To
+finish, press Ctrl-D on Linux and macOS, or Ctrl-Z and then Enter on Windows.
+
+## Debugging your rules
+
+When a Phonix file doesn’t produce the output you expect, run it with `-d` (`--debug`).
+Phonix then traces every rule that changes each word, so you can see which rules applied,
+in what order, and what each one did. The trace goes to the standard error stream, and the
+results still go to standard output (or to the `-o` file), so the two don’t get mixed up
+when you redirect them.
+
+Take this file, `final.phonix`, which is meant to turn `gada` into `gat`: first the final
+vowel is lost, then the consonant that is now final devoices.
+
+```text
+import std.features
+import std.symbols
+
+feature [V] [-cons +son +syll]
+
+rule final-vowel-loss
+    [[V]] => * / [+cons] _ $
+
+rule final-devoicing
+    [+cons -son] => [-vc] / _ $
+
+syllable onset [+cons] nucleus [[V]] coda [+cons]
+```
+
+Running `echo gada | phonix final.phonix -d` prints this (the first part is shortened
+here):
+
+```text
+> begin parsing final.phonix
+>> begin parsing std.features
+Binary feature cons defined
+...
+<< end parsing std.features
+>> begin parsing std.symbols
+Symbol p defined
+...
+<< end parsing std.symbols
+Rule final-vowel-loss defined
+Rule final-devoicing defined
+Rule syllabify defined
+< end parsing final.phonix
+Rule final-vowel-loss applied
+  g : [+bk +cons -cont +hi -lo -son +vc]
+  a : [-bk -cons -fr -hi +lo +son +str +syll]
+  d : [+ant +cons -cont -dist -son +vc]
+
+Rule final-devoicing applied
+  g : [+bk +cons -cont +hi -lo -son +vc]
+  a : [-bk -cons -fr -hi +lo +son +str +syll]
+> t : [+ant +cons -cont -dist -son -vc]
+
+Rule syllabify applied
+ <g :: a : t>
+
+gat
+```
+
+The trace has two parts:
+
+1. **Parsing.** Phonix reports each file as it reads it (`>` and `<` mark the start and
+   end of a file, and `>>`/`<<` an imported one) and every feature, symbol and rule it
+   defines. This is where to look if a symbol or feature isn’t what you expected, for
+   instance because an import redefined it. The standard library alone defines over a
+   hundred features and symbols, so this part is long.
+
+2. **Rule application.** For each input word, every time a rule changes the word, Phonix
+   prints `Rule name applied` followed by the whole word *after* the change, one segment
+   per line, with its symbol and full feature matrix. A `>` in the margin marks the
+   position where the rule applied: the segment it changed, or, for an insertion, the
+   segment just after the inserted one. (After the deletion at the end of `gada`, there is
+   no segment left to mark.) A rule that applies several times in one word is printed
+   once for each application. A syllable rule prints the new syllabification instead,
+   in the format described in [Syllable rules](language/syllables.md#syllable-rules). The
+   output word itself follows the trace.
+
+Rules that don’t change a word don’t appear at all, and that is often the clue you need.
+Suppose the two rules above were declared in the opposite order. Then `gada` comes out as
+`gad`, and the trace shows why:
+
+```text
+Rule final-vowel-loss applied
+  g : [+bk +cons -cont +hi -lo -son +vc]
+  a : [-bk -cons -fr -hi +lo +son +str +syll]
+  d : [+ant +cons -cont -dist -son +vc]
+
+Rule syllabify applied
+ <g :: a : d>
+
+gad
+```
+
+`final-devoicing` never applied: when it ran, the `d` wasn’t final yet, and by the time
+the vowel was lost, the rule had already had its turn. Rules apply once each, in the order
+they are declared, so the fix is to put `final-vowel-loss` first.
+
+The feature matrices in the trace are also how you find out why a segment didn’t match.
+Compare the matrix printed for the segment with the matrix in your rule: every value the
+rule specifies must appear in the segment.
+
+For even more detail, use `-v` (`--verbose`) instead. It prints everything `-d` does, and
+also a line each time a rule starts and finishes, showing the rule as Phonix understood it,
+with any feature macros and symbol macros expanded:
+
+```text
+Rule final-vowel-loss entered: [-cons +son +syll] => * / [+cons] _ $
+Rule final-vowel-loss applied
+...
+Rule final-vowel-loss exited
+```
+
+Here `[[V]]` has been expanded to `[-cons +son +syll]`. The `entered`/`exited` lines appear
+even for rules that don’t change the word, which tells you the rule ran but found nothing
+to match.
+
+The trace is long for a whole lexicon, so it is usually easiest to debug one or two words
+at a time, interactively or with `echo`. You can also save the trace to a file to read at
+leisure: `phonix final.phonix -i words.txt -d 2> trace.txt`.
 
 ## Installing Phonix
 
