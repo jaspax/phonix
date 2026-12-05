@@ -211,53 +211,49 @@ namespace Phonix.TestE2E
         public void UndeclaredFeatureInRule()
         {
             PhonixRun.Program("feature f\nsymbol a [+f]\nrule r [+nope] => a\n", "")
-                .ExpectParseErrors("3: Feature 'nope' not found", "3: Unexpected '=>'");
+                .ExpectParseErrors("3: Feature 'nope' not found");
         }
 
         [Test]
         public void BinaryFeatureUsedBare()
         {
             PhonixRun.Program("feature f\nsymbol a [+f]\nrule r [f] => a\n", "")
-                .ExpectParseErrors("3: Feature 'f' is not a unary or node feature", "3: Unexpected '=>'");
+                .ExpectParseErrors("3: Feature 'f' is not a unary or node feature");
         }
 
         [Test]
         public void PlusValueOnScalarFeature()
         {
             PhonixRun.Program(ScalarDefs + "rule r [+sc] => sc0\n", "")
-                .ExpectParseErrors("7: Feature 'sc' is not a BinaryFeature feature", "7: Unexpected '=>'");
+                .ExpectParseErrors("7: Feature 'sc' is not a BinaryFeature feature");
         }
 
         [Test]
         public void ScalarValueOnBinaryFeature()
         {
             PhonixRun.Program("feature f\nsymbol a [+f]\nrule r [f=1] => a\n", "")
-                .ExpectParseErrors("3: Feature 'f' is not a ScalarFeature feature", "3: Unexpected '=>'");
+                .ExpectParseErrors("3: Feature 'f' is not a ScalarFeature feature");
         }
 
         [Test]
-        [Category("ErrorRecovery")]
         public void ScalarValueNotANumber()
         {
             PhonixRun.Program(ScalarDefs + "rule r [sc=foo] => sc0\n", "")
-                .ExpectParseErrors(
-                    "7: Unexpected 'foo'",
-                    "7: Unexpected 'foo'",
-                    "7: Feature 'foo' not found",
-                    "7: Unexpected '=>'");
+                .ExpectParseErrors("7, column 12: Expected '+', '-' or a number, but found 'foo'");
         }
 
         [Test]
-        [Category("ErrorRecovery")]
-        public void ErrorsAfterFeatureTypeErrorAreNotReported()
+        public void ErrorsInLaterDeclarationsAreReported()
         {
-            // After a feature-type error, recovery skips ahead and the errors on
-            // the following lines are never reported.
+            // an error in a feature value doesn't hide those after it
             PhonixRun.Program(ScalarDefs + """
                 rule e1 [+sc] => sc0
                 rule e2 [sc=1 +nope] => sc0
                 symbol e3 [+nope]
-                """, "").ExpectParseErrors("7: Feature 'sc' is not a BinaryFeature feature", "7: Unexpected '=>'");
+                """, "").ExpectParseErrors(
+                    "7: Feature 'sc' is not a BinaryFeature feature",
+                    "8: Feature 'nope' not found",
+                    "9: Feature 'nope' not found");
         }
     }
 }

@@ -48,8 +48,7 @@ namespace Phonix.TestE2E
             // single symbol string, and there is no symbol '*'. It works as `S *`.
             PhonixRun.Program(PhonixRun.StdImports + "rule c sk => S*\n", "")
                 .ExpectParseErrors(
-                    "3: Couldn't find symbol to match '*'",
-                    "3: Unbalanced rule action (2 segments before '=>', 0 segments after)");
+                    "3: Couldn't find symbol to match '*'");
         }
 
         [Test]
@@ -163,8 +162,7 @@ namespace Phonix.TestE2E
         {
             PhonixRun.Program(PhonixRun.StdImports + "rule r [(ab)] => c\n", "")
                 .ExpectParseErrors(
-                    "3: Symbol string (ab) has multiple segments where only one segment is allowed",
-                    "3: Unexpected ']'");
+                    "3: Symbol string (ab) has multiple segments where only one segment is allowed");
         }
 
         [Test]

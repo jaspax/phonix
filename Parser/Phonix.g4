@@ -2,15 +2,12 @@
  * The Phonix language grammar.
  *
  * This grammar only describes syntax: it has no embedded actions. The
- * Phonology model is built by PhonologyBuilder (a parse listener), and errors
- * are reported and recovered from by PhonixErrorStrategy. C# code for the
- * lexer, parser and listener interfaces is generated from this file at build
- * time (see Core/Phonix.csproj).
- *
- * The rule structure deliberately follows the original ANTLR3 grammar rule
- * for rule: error recovery resynchronizes on the follow sets of the rules
- * being parsed, so splitting or merging rules can change which tokens are
- * skipped after a syntax error, and with them the error messages.
+ * Phonology model is built by PhonologyBuilder (a parse listener). Syntax
+ * errors are worded by SyntaxErrorMessage from what this grammar expects at
+ * the point of the error, and DeclarationErrorStrategy recovers from them by
+ * skipping to the next declaration. C# code for the lexer, parser and
+ * listener interfaces is generated from this file at build time (see
+ * Core/Phonix.csproj).
  */
 grammar Phonix;
 

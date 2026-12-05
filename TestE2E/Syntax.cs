@@ -39,24 +39,20 @@ namespace Phonix.TestE2E
         }
 
         [Test]
-        [Category("ErrorRecovery")]
         public void CommentAtEndOfFileWithoutNewline()
         {
             // A comment may end the file without a newline. (The ANTLR3 lexer
-            // required one, and reported "line 3:24 mismatched character '<EOF>'
-            // expecting set", though the run still succeeded.)
+            // required one.)
             PhonixRun.Program(PhonixRun.StdImports + "rule r a => b # trailing", "a\n")
                 .ExpectOutput("b\n");
         }
 
         [Test]
-        [Category("ErrorRecovery")]
         public void InvalidStringsFromManual()
         {
-            // the manual's "NOT valid strings". The messages name the token
-            // *after* the bad string (the next line's `feature`), some twice.
-            // `feature foo()` on line 4 is actually accepted, as feature `foo` with
-            // an empty parameter list, though the manual lists it as invalid (#8).
+            // the manual's "NOT valid strings". `feature foo()` on line 4 is
+            // actually accepted, as feature `foo` with an empty parameter list,
+            // though the manual lists it as invalid (#8).
             PhonixRun.Program("""
                 feature ok
                 feature -foo
@@ -64,27 +60,21 @@ namespace Phonix.TestE2E
                 feature foo()
                 feature foo$
                 """, "").ExpectParseErrors(
-                    "2: Unexpected 'feature'",
-                    "2: Unexpected 'feature'",
-                    "3: Unexpected 'feature'",
-                    "3: Unexpected 'feature'",
-                    "5: Unexpected '$'");
+                    "2, column 9: Expected '[' or a feature name, but found '-'",
+                    "3, column 9: Expected '[' or a feature name, but found '_'",
+                    "5, column 12: Expected a declaration (import, feature, symbol, rule or syllable), but found '$'");
         }
 
         [Test]
-        [Category("ErrorRecovery")]
         public void ManualStressDiacriticExampleAsWritten()
         {
             // Manual error #8: §"Symbol Macros" declares `symbol ' (diacritic) [+stress]`,
             // but a bare string can't start with a quote: the quote opens a
             // string that never closes
-            var run = new PhonixRun();
-            run.Run(PhonixRun.StdImports + "symbol ' (diacritic) [+str]\nrule r a => e\n", "");
-            run.Expect(2, "", String.Format(
-                "line 5:0 mismatched character '<EOF>' expecting '''\n" +
-                "{0} line 0: Unexpected '<EOF>'\n" +
-                "{0} line 0: Unexpected '<EOF>'\n" +
-                "Parsing errors in {0}\n", run.PhonixFile));
+            PhonixRun.Program(PhonixRun.StdImports + "symbol ' (diacritic) [+str]\nrule r a => e\n", "")
+                .ExpectParseErrors(
+                    "3, column 8: Quoted string has no closing '. To use ' itself as a symbol, quote it with the other quote: \"'\"",
+                    "5, column 1: Expected a symbol, but found the end of the file");
         }
     }
 }

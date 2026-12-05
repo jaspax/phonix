@@ -248,7 +248,7 @@ namespace Phonix.TestE2E
         public void SyllableWithoutNucleus()
         {
             PhonixRun.Program(PhonixRun.StdImports + "syllable onset [+cons] coda [+cons]\n", "")
-                .ExpectParseErrors("3: Unexpected 'coda'");
+                .ExpectParseErrors("3, column 24: Expected 'nucleus', but found 'coda'");
         }
 
         [Test]

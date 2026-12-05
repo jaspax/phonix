@@ -29,7 +29,7 @@ is under way; see `MODERNIZATION.md` for status.
 | Path | Contents |
 |---|---|
 | `Core/` | The interpreter: domain model (features, symbols, segments, rules, words), rule engine, and the CLI `Shell`. ~40 source files, one class each. |
-| `Parser/` | The ANTLR4 grammar (`Phonix.g4`, syntax only, no actions); `PhonologyBuilder.cs`, the parse listener that builds the model; `PhonixErrorStrategy.cs` and `StrictPredictionSimulator.cs`, which reproduce the old ANTLR3 parser's error messages and recovery; partial-class extensions of the generated lexer and parser (`PhonixParserExt.cs`: `FileParser`, `Parse`, import resolution); model-construction helpers (`Util.cs`, `SemanticContext.cs`). The lexer/parser C# is generated into `obj/` at build time and not committed. |
+| `Parser/` | The ANTLR4 grammar (`Phonix.g4`, syntax only, no actions); `PhonologyBuilder.cs`, the parse listener that builds the model; error handling (`ErrorReporter.cs`, the error listener that prints errors; `SyntaxErrorMessage.cs`, which words syntax errors; `DeclarationErrorStrategy.cs`, which recovers by skipping to the next declaration); partial-class extensions of the generated lexer and parser (`PhonixParserExt.cs`: `FileParser`, `Parse`, import resolution); model-construction helpers (`Util.cs`, `SemanticContext.cs`). The lexer/parser C# is generated into `obj/` at build time and not committed. |
 | `Resx/` | Embedded resources compiled into the executable: the standard library (`std.features`, `std.symbols`, `std.symbols.ipa`, …) that `.phonix` files pull in via `import`, plus the `version` string. |
 | `Test/` | NUnit 4 unit tests, mirroring `Core/` file-for-file. |
 | `TestE2E/` | End-to-end tests that run the locally built `phonix` executable as a child process against fixture inputs (e.g. `examples/romanian.*`). |
@@ -49,10 +49,12 @@ The data flow for a run is:
    ones). Each `Exit…` method computes a node's value from its children's values; `Util.cs`
    holds the factories it calls. `import` statements recurse into `ParseImport`, which
    resolves a path relative to the working directory, then the importing file, then as an
-   embedded `std.*` resource. Errors are printed as they're found, as
-   `<file> line <n>: <message>`; `PhonixErrorStrategy` reproduces the ANTLR3 parser's
-   reporting and recovery (no token insertion/deletion; skip to a token that can follow a
-   rule in progress), so messages for broken files are unchanged from before the migration.
+   embedded `std.*` resource. Errors are printed to stderr as they're found by
+   `ErrorReporter`: syntax errors as `<file> line <n>, column <c>: Expected X, but found Y`
+   (worded by `SyntaxErrorMessage`), semantic errors from the builder as
+   `<file> line <n>: <message>`. After a syntax error, `DeclarationErrorStrategy` skips the
+   rest of that declaration, so each mistake is reported once and later declarations are
+   still checked. Any error makes `Parse` throw `ParseException` at the end of the file.
 
 2. **Model** (`Core/`). A `Phonology` is a container of three sets:
    - `FeatureSet` — the declared features. A `Feature` is `Unary`, `Binary`, `Scalar`, or
@@ -92,11 +94,11 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
 
 - The E2E tests run the `phonix` executable copied into their own output directory by the
   project reference; set `PHONIX_EXE` to test a different binary. They record *current*
-  behavior, which is the contract the parser migration must preserve. Use `PhonixRun`, which
-  asserts the exact stdout, stderr and exit code of a whole run, for new tests. Tests that pin
-  ANTLR3 error-recovery artifacts are tagged `[Category("ErrorRecovery")]`. They're accepted
-  exceptions to the parser migration's byte-identical requirement
-  (`--filter TestCategory!=ErrorRecovery`).
+  behavior, which is the contract changes must preserve. Use `PhonixRun`, which
+  asserts the exact stdout, stderr and exit code of a whole run, for new tests.
+  `ExpectParseErrors` takes each error as `"<line>: <message>"`, or
+  `"<line>, column <c>: <message>"` for syntax errors. When a change alters a syntax error
+  message, check that the new one still says clearly what's wrong and where.
 - A test that records a known bug or a manual error says so in a comment, citing the GitHub
   issue. When fixing the bug, update the test's expectation.
 - **Building needs Java 11+** (`JAVA_HOME` or `java` on `PATH`): the `Antlr4BuildTasks`
@@ -115,9 +117,9 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
 - `namespace Phonix` (core) / `Phonix.Parse` (parser) / `Phonix.TestE2E`.
 - Keep `Phonix.g4` free of actions. When changing language syntax, the grammar,
   `PhonologyBuilder` and the factories in `Parser/Util.cs` usually change together. The
-  grammar's rule structure also determines error recovery (which tokens are skipped after a
-  syntax error), so splitting or merging rules can change error messages; the E2E tests
-  will tell you.
+  grammar also determines the wording of syntax errors (what's expected at each point,
+  and the rule names `SyntaxErrorMessage` uses to describe strings), so restructuring it
+  can change error messages; the E2E tests will tell you.
 - Embedded resources in `Resx/` are the standard library. Every file there is embedded
   automatically under its bare file name (e.g. `std.features`), which is the name `import`
   and `GetManifestResourceStream` look up.

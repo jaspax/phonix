@@ -17,28 +17,22 @@ namespace Phonix.Parse
     // parser are reported as they occur.
     //
     // Each Exit method computes the value of one parse tree node from the
-    // values of its children, and stores it with Set(). A node whose value
-    // couldn't be computed, because of an error in it or in one of its
-    // children, has the value null.
-    //
-    // Error handling follows the original ANTLR3 grammar, whose actions did
-    // this work inline, so that the errors reported for a broken file are
-    // unchanged:
-    // - A PhonixException is reported at the line of the last token read.
-    //   The node's value stays null, and the parse goes on.
-    // - Once errors have been reported, a NullReferenceException or
-    //   ArgumentNullException just means that some value was missing
-    //   because of an earlier error, and it's ignored (see Run).
-    // - A rule that failed to parse (ctx.exception != null) gets no value,
-    //   except for rules that build a list, which keep what they had read
-    //   up to the error.
-    // - A failed element ends the list it's in (AbortParentIfFailed).
-    // - Any other exception is fatal and ends the parse.
+    // values of its children, and stores it with Set(). A node has no value
+    // if it couldn't be computed:
+    // - A rule that failed to parse (ctx.exception != null) gets no value.
+    //   The parser skips the rest of its declaration, so neither do any of
+    //   the rules enclosing it.
+    // - A PhonixException (e.g. an unknown feature) is reported at the line
+    //   of the last token read, and the node gets no value. Parsing goes on,
+    //   to find any other errors.
+    // - A node whose children are missing a value gets no value either,
+    //   without another error (see Get).
+    // Any other exception is fatal and ends the parse.
     internal class PhonologyBuilder : PhonixBaseListener
     {
         private readonly PhonixParser _parser;
         private readonly Phonology _phono;
-        private readonly PhonixErrorStrategy _errors;
+        private readonly ErrorReporter _errors;
 
         private readonly Dictionary<IParseTree, object> _values = new Dictionary<IParseTree, object>();
 
@@ -46,7 +40,7 @@ namespace Phonix.Parse
         private readonly Dictionary<string, IEnumerable<FeatureValue>> _featureValueGroups =
             new Dictionary<string, IEnumerable<FeatureValue>>();
 
-        public PhonologyBuilder(PhonixParser parser, Phonology phono, PhonixErrorStrategy errors)
+        public PhonologyBuilder(PhonixParser parser, Phonology phono, ErrorReporter errors)
         {
             _parser = parser;
             _phono = phono;
@@ -55,9 +49,25 @@ namespace Phonix.Parse
 
 #region Values and errors
 
+        // Thrown by Get when a child has no value, because of an error that's
+        // already been reported
+        private class MissingValueException : Exception
+        {
+        }
+
+        // The value of a child node, or null for an optional child that isn't
+        // there
         private T Get<T>(IParseTree node) where T : class
         {
-            return node != null && _values.TryGetValue(node, out object value) ? value as T : null;
+            if (node == null)
+            {
+                return null;
+            }
+            if (!_values.TryGetValue(node, out object value))
+            {
+                throw new MissingValueException();
+            }
+            return (T) value;
         }
 
         // Sets the value of a node whose rule parsed successfully
@@ -77,98 +87,75 @@ namespace Phonix.Parse
             }
             catch (PhonixException ex)
             {
-                Report(ex);
+                _errors.Report(_parser.TokenStream.LT(-1).Line, ex.Message);
             }
-            catch (Exception ex) when (_errors.HasErrors && (ex is NullReferenceException || ex is ArgumentNullException))
+            catch (MissingValueException)
             {
-                // a value is missing because of an error that's already been reported
             }
         }
 
-        private void Report(PhonixException ex)
+        // Adds a declaration that parsed successfully to the Phonology
+        private void Declare(ParserRuleContext ctx, Action declare)
         {
-            _errors.ReportError(_parser.TokenStream.LT(-1).Line, ex.Message);
-        }
-
-        // The original grammar built lists by adding each element as it was
-        // parsed, which failed when the element had failed: the rest of the
-        // list's rule was skipped, and its remaining input was left for the
-        // enclosing rules to make sense of (usually reporting it as unexpected).
-        private void AbortParentIfFailed(ParserRuleContext element)
-        {
-            if (Get<object>(element) == null)
+            if (ctx.exception == null)
             {
-                _errors.AbortRule(_parser, (ParserRuleContext) element.Parent);
+                Run(declare);
             }
         }
 
 #endregion
 
+
 #region Declarations
 
         public override void ExitImportDecl(ImportDeclContext ctx)
         {
-            if (ctx.exception == null)
-            {
-                Run(() => _parser.ParseImport(Get<string>(ctx.str()), _phono));
-            }
+            Declare(ctx, () => _parser.ParseImport(Get<string>(ctx.str()), _phono));
         }
 
         public override void ExitFeatureDecl(FeatureDeclContext ctx)
         {
-            if (ctx.exception == null)
-            {
-                Run(() => _phono.FeatureSet.Add(Util.MakeFeature(Get<string>(ctx.str()), Get<ParamList>(ctx.paramList()), _phono)));
-            }
+            Declare(ctx, () => _phono.FeatureSet.Add(Util.MakeFeature(Get<string>(ctx.str()), Get<ParamList>(ctx.paramList()), _phono)));
         }
 
         public override void ExitFeatureValueGroupDecl(FeatureValueGroupDeclContext ctx)
         {
-            if (ctx.exception == null)
-            {
-                Run(() => _featureValueGroups[Get<string>(ctx.str())] = Get<FeatureMatrix>(ctx.matrix()));
-            }
+            Declare(ctx, () => _featureValueGroups[Get<string>(ctx.str())] = Get<FeatureMatrix>(ctx.matrix()));
         }
 
         public override void ExitSymbolDecl(SymbolDeclContext ctx)
         {
-            if (ctx.exception == null)
-            {
-                Run(() => Util.MakeAndAddSymbol(Get<string>(ctx.str()), Get<FeatureMatrix>(ctx.matrix()), Get<ParamList>(ctx.paramList()), _phono.SymbolSet));
-            }
+            Declare(ctx, () => Util.MakeAndAddSymbol(Get<string>(ctx.str()), Get<FeatureMatrix>(ctx.matrix()), Get<ParamList>(ctx.paramList()), _phono.SymbolSet));
         }
 
         public override void ExitRuleDecl(RuleDeclContext ctx)
         {
-            var body = Get<RuleBody>(ctx.ruleBody());
-            if (ctx.exception == null && body != null)
+            Declare(ctx, () =>
             {
-                Run(() => Util.MakeAndAddRule(Get<string>(ctx.str()), body.Action, body.Context, body.Excluded, Get<ParamList>(ctx.paramList()), _phono.RuleSet, _phono.SymbolSet));
-            }
+                var body = Get<RuleBody>(ctx.ruleBody());
+                Util.MakeAndAddRule(Get<string>(ctx.str()), body.Action, body.Context, body.Excluded, Get<ParamList>(ctx.paramList()), _phono.RuleSet, _phono.SymbolSet);
+            });
         }
 
         public override void ExitSyllableDecl(SyllableDeclContext ctx)
         {
-            if (ctx.exception == null)
+            Declare(ctx, () =>
             {
                 var syll = new SyllableBuilder();
-                Run(() =>
+                foreach (var onset in ctx._onsets.SelectMany(Get<List<List<IMatrixMatcher>>>))
                 {
-                    foreach (var onset in ctx._onsets.SelectMany(Get<List<List<IMatrixMatcher>>>))
-                    {
-                        syll.Onsets.Add(onset);
-                    }
-                    foreach (var nucleus in ctx._nuclei.SelectMany(Get<List<List<IMatrixMatcher>>>))
-                    {
-                        syll.Nuclei.Add(nucleus);
-                    }
-                    foreach (var coda in ctx._codas.SelectMany(Get<List<List<IMatrixMatcher>>>))
-                    {
-                        syll.Codas.Add(coda);
-                    }
-                    Util.MakeAndAddSyllable(syll, Get<ParamList>(ctx.paramList()), _phono.RuleSet);
-                });
-            }
+                    syll.Onsets.Add(onset);
+                }
+                foreach (var nucleus in ctx._nuclei.SelectMany(Get<List<List<IMatrixMatcher>>>))
+                {
+                    syll.Nuclei.Add(nucleus);
+                }
+                foreach (var coda in ctx._codas.SelectMany(Get<List<List<IMatrixMatcher>>>))
+                {
+                    syll.Codas.Add(coda);
+                }
+                Util.MakeAndAddSyllable(syll, Get<ParamList>(ctx.paramList()), _phono.RuleSet);
+            });
         }
 
 #endregion
@@ -203,10 +190,8 @@ namespace Phonix.Parse
             });
         }
 
-        // a symbol string that can't be split into symbols is an empty list
         public override void ExitSymbolStr(SymbolStrContext ctx)
         {
-            _values[ctx] = new List<Symbol>();
             Set(ctx, () => _phono.SymbolSet.SplitSymbols(Get<string>(ctx.str())));
         }
 
@@ -223,12 +208,12 @@ namespace Phonix.Parse
 
         public override void ExitRuleBody(RuleBodyContext ctx)
         {
-            _values[ctx] = new RuleBody
+            Set(ctx, () => new RuleBody
             {
                 Action = Get<List<IRuleSegment>>(ctx.ruleAction()),
                 Context = Get<RuleContext>(ctx.context),
                 Excluded = Get<RuleContext>(ctx.excluded),
-            };
+            });
         }
 
         public override void ExitRuleAction(RuleActionContext ctx)
@@ -248,11 +233,6 @@ namespace Phonix.Parse
             {
                 Set(ctx, () => Get<List<Symbol>>(ctx.symbolStr()).ConvertAll<IMatrixMatcher>(s => s));
             }
-
-            if (ctx.Parent is OptionalMatchTermContext || ctx.Parent is SyllableTermListContext)
-            {
-                AbortParentIfFailed(ctx);
-            }
         }
 
         // `*` matches nothing (in insertions)
@@ -266,12 +246,11 @@ namespace Phonix.Parse
             {
                 Set(ctx, () => Get<IEnumerable<IMatrixMatcher>>(ctx.matchTerm()));
             }
-            AbortParentIfFailed(ctx);
         }
 
         public override void ExitOptionalMatchTerm(OptionalMatchTermContext ctx)
         {
-            _values[ctx] = ElementsBeforeFailure<IMatrixMatcher>(ctx.matchTerm());
+            Set(ctx, () => ctx.matchTerm().SelectMany(Get<IEnumerable<IMatrixMatcher>>).ToList());
         }
 
         // `*` deletes (or matches nothing, in insertions)
@@ -289,35 +268,29 @@ namespace Phonix.Parse
             {
                 Set(ctx, () => new IMatrixCombiner[] { null });
             }
-            AbortParentIfFailed(ctx);
         }
 
         public override void ExitRuleContext(RuleContextContext ctx)
         {
-            var context = new RuleContext();
-            if (ctx.leftBoundary != null)
+            Set(ctx, () =>
             {
-                context.Left.Add(WordBoundary.Left);
-            }
-            foreach (var term in ctx._left)
-            {
-                context.Left.AddRange(Get<IEnumerable<IRuleSegment>>(term));
-            }
-            foreach (var term in ctx._right)
-            {
-                context.Right.AddRange(Get<IEnumerable<IRuleSegment>>(term));
-            }
-            if (ctx.rightBoundary != null)
-            {
-                context.Right.Add(WordBoundary.Right);
-            }
-            _values[ctx] = context;
+                var context = new RuleContext();
+                if (ctx.leftBoundary != null)
+                {
+                    context.Left.Add(WordBoundary.Left);
+                }
+                context.Left.AddRange(ctx._left.SelectMany(Get<IEnumerable<IRuleSegment>>));
+                context.Right.AddRange(ctx._right.SelectMany(Get<IEnumerable<IRuleSegment>>));
+                if (ctx.rightBoundary != null)
+                {
+                    context.Right.Add(WordBoundary.Right);
+                }
+                return context;
+            });
         }
 
-        // a context term that fails is an empty list
         public override void ExitContextTerm(ContextTermContext ctx)
         {
-            _values[ctx] = new List<IRuleSegment>();
             if (ctx.matchableMatrix() != null)
             {
                 Set(ctx, () => new IRuleSegment[] { new ContextSegment(new MatrixMatcher(Get<IEnumerable<IMatchable>>(ctx.matchableMatrix()))) });
@@ -334,10 +307,10 @@ namespace Phonix.Parse
 
         public override void ExitMultiTerm(MultiTermContext ctx)
         {
-            Run(() =>
+            Set(ctx, () =>
             {
                 var inner = Get<List<IMatrixMatcher>>(ctx.optionalMatchTerm()).ConvertAll<IRuleSegment>(term => new ContextSegment(term));
-                _values[ctx] = ctx.repeat?.Type switch
+                return ctx.repeat?.Type switch
                 {
                     NULL => new MultiSegment(inner, 0, null),
                     PLUS => new MultiSegment(inner, 1, null),
@@ -354,26 +327,23 @@ namespace Phonix.Parse
         // `a (b) c` is [[a, c], [a, b, c]].
         public override void ExitSyllableTermList(SyllableTermListContext ctx)
         {
-            var sequences = new List<List<IMatrixMatcher>> { new List<IMatrixMatcher>() };
-            foreach (var child in ctx.GetRuleContexts<ParserRuleContext>())
+            Set(ctx, () =>
             {
-                if (child is OptionalMatchTermContext)
-                {
-                    var optional = Get<List<IMatrixMatcher>>(child);
-                    var withOptional = sequences.ConvertAll(seq => seq.Concat(optional).ToList());
-                    sequences.AddRange(withOptional);
-                }
-                else
+                var sequences = new List<List<IMatrixMatcher>> { new List<IMatrixMatcher>() };
+                foreach (var child in ctx.GetRuleContexts<ParserRuleContext>())
                 {
                     var terms = Get<IEnumerable<IMatrixMatcher>>(child);
-                    if (terms == null)
+                    if (child is OptionalMatchTermContext)
                     {
-                        break;
+                        sequences.AddRange(sequences.ConvertAll(seq => seq.Concat(terms).ToList()));
                     }
-                    sequences.ForEach(seq => seq.AddRange(terms));
+                    else
+                    {
+                        sequences.ForEach(seq => seq.AddRange(terms));
+                    }
                 }
-            }
-            _values[ctx] = sequences;
+                return sequences;
+            });
         }
 
 #endregion
@@ -382,35 +352,22 @@ namespace Phonix.Parse
 
         public override void ExitMatrix(MatrixContext ctx)
         {
-            var values = ElementsBeforeFailure<object>(ctx.matrixElement());
-            Set(ctx, () => SemanticContext.FeatureMatrix(values));
+            Set(ctx, () => SemanticContext.FeatureMatrix(MatrixValues(ctx.matrixElement())));
         }
 
         public override void ExitMatchableMatrix(MatchableMatrixContext ctx)
         {
-            var values = ElementsBeforeFailure<object>(ctx.matrixElement());
-            Set(ctx, () => SemanticContext.MatchableMatrix(values));
+            Set(ctx, () => SemanticContext.MatchableMatrix(MatrixValues(ctx.matrixElement())));
         }
 
         public override void ExitCombinableMatrix(CombinableMatrixContext ctx)
         {
-            var values = ElementsBeforeFailure<object>(ctx.matrixElement());
-            Set(ctx, () => SemanticContext.CombinableMatrix(values));
+            Set(ctx, () => SemanticContext.CombinableMatrix(MatrixValues(ctx.matrixElement())));
         }
 
-        private List<T> ElementsBeforeFailure<T>(IEnumerable<ParserRuleContext> elements)
+        private List<object> MatrixValues(IEnumerable<MatrixElementContext> elements)
         {
-            var list = new List<T>();
-            foreach (var element in elements)
-            {
-                var values = Get<IEnumerable<T>>(element);
-                if (values == null)
-                {
-                    break;
-                }
-                list.AddRange(values);
-            }
-            return list;
+            return elements.SelectMany(Get<IEnumerable<object>>).ToList();
         }
 
         public override void ExitMatrixElement(MatrixElementContext ctx)
@@ -427,7 +384,6 @@ namespace Phonix.Parse
             {
                 Set(ctx, () => Get<FeatureMatrix>(ctx.symbolMatrix()).OfType<object>());
             }
-            AbortParentIfFailed(ctx);
         }
 
         public override void ExitSymbolMatrix(SymbolMatrixContext ctx)
@@ -535,42 +491,38 @@ namespace Phonix.Parse
             });
         }
 
-        // The tier's value is set as soon as its name is read, so it's kept
-        // even if the closing '>' is missing. An unknown tier name is reported
-        // at once (see ExitStr).
         public override void ExitTierVal(TierValContext ctx)
         {
-            if (ctx.tier != null)
+            Set(ctx, () =>
             {
-                Tier tier = ctx.tier.Type switch
+                Tier tier = ctx.tier?.Type switch
                 {
                     SYLLABLE => Tier.Syllable,
                     ONSET => Tier.Onset,
                     NUCLEUS => Tier.Nucleus,
-                    _ => Tier.Coda,
+                    CODA => Tier.Coda,
+                    _ => throw new TierNameException(Get<string>(ctx.unknownTier)),
                 };
-                _values[ctx] = ctx.nulled != null ? tier.NoAncestorMatcher : tier.AncestorMatcher;
-            }
+                return ctx.nulled != null ? tier.NoAncestorMatcher : tier.AncestorMatcher;
+            });
         }
 
 #endregion
 
 #region Parameters
 
-        public override void EnterParamList(ParamListContext ctx)
+        public override void ExitParamList(ParamListContext ctx)
         {
-            _values[ctx] = new ParamList();
-        }
-
-        // Each parameter is added to the list as soon as it's read. A
-        // parameter given twice is fatal (an ArgumentException).
-        public override void ExitParam(ParamContext ctx)
-        {
-            if (ctx.exception == null)
+            Set(ctx, () =>
             {
-                var paramList = Get<ParamList>(ctx.Parent);
-                Run(() => paramList.Add(Get<string>(ctx.label()), Get<object>(ctx.paramVal())));
-            }
+                var paramList = new ParamList();
+                foreach (var param in ctx.param())
+                {
+                    // a parameter given twice is fatal (an ArgumentException)
+                    paramList.Add(Get<string>(param.label()), Get<object>(param.paramVal()));
+                }
+                return paramList;
+            });
         }
 
         public override void ExitParamVal(ParamValContext ctx)
@@ -584,20 +536,8 @@ namespace Phonix.Parse
 
         public override void ExitStr(StrContext ctx)
         {
-            if (ctx.exception != null)
-            {
-                return;
-            }
-
             // quoted strings lose their quotes
-            string text = ctx.QSTR() != null ? ctx.QSTR().GetText()[1..^1] : ctx.GetText();
-            _values[ctx] = text;
-
-            if (ctx.Parent is TierValContext tierVal)
-            {
-                Report(new TierNameException(text));
-                _errors.AbortRule(_parser, tierVal);
-            }
+            Set(ctx, () => ctx.QSTR() != null ? ctx.QSTR().GetText()[1..^1] : ctx.GetText());
         }
 
         public override void ExitLabel(LabelContext ctx)
