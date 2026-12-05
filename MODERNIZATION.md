@@ -209,6 +209,9 @@ and is currently empty locally.
   the wiki can't include files. Nothing new was added. The old GitLab wiki
   (`gitlab.com:jaspax/phonix.wiki.git`) only held installation notes, made obsolete by the
   single-binary releases, so nothing was migrated from it.
+  **`doc/src/` is the source of truth:** `doc/mkwiki.py` generates the wiki, and the CI
+  `wiki` job republishes it on every push to `master` (after the tests and the docs build
+  pass), so the wiki and the mdBook site can't drift.
 - [x] **5.2 Remove the stale submodule** (`.gitmodules` + `wiki/`) once content is migrated.
 - [x] **5.3 Reconcile README links** to point at the GitHub wiki.
   > The old `/wikis/*-installation` links were already gone; the README now links to the wiki

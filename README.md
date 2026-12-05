@@ -3,7 +3,10 @@
 **Phonix** is a domain-specific language for modeling phonological transformations, both
 synchronic linguistic processes and diachronic sound changes. It uses a simple notation to
 represent phonological rules that is very similar to the standard notation used in
-linguistic texts. Here's a sample from the Romanian example included in Phonix:
+linguistic texts. **[Read the manual on the wiki](https://github.com/jaspax/phonix/wiki)**
+for the full language reference.
+
+Here's a sample from the Romanian example included in Phonix:
 
     import std.features 
     import std.symbols
