@@ -266,7 +266,8 @@ namespace Phonix.Parse
                         {
                             double rate;
                             string strRate = val as string;
-                            if (!double.TryParse(strRate, out rate))
+                            // TryParse also accepts NaN and infinities
+                            if (!double.TryParse(strRate, out rate) || !double.IsFinite(rate))
                             {
                                 throw new InvalidParameterValueException(key, strRate + " (value was not a decimal)");
                             }

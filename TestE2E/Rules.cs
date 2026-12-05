@@ -414,11 +414,13 @@ namespace Phonix.TestE2E
             Std("rule r (persist=yes) a => e", "").ExpectParseErrors("3: Invalid value for persist: yes");
         }
 
-        [Test]
-        public void ApplicationRateNotADecimal()
+        [TestCase("abc")]
+        [TestCase("NaN")]
+        [TestCase("Infinity")]
+        public void ApplicationRateNotADecimal(string rate)
         {
-            Std("rule r (applicationRate=abc) a => e", "")
-                .ExpectParseErrors("3: Invalid value for applicationRate: abc (value was not a decimal)");
+            Std($"rule r (applicationRate={rate}) a => e", "")
+                .ExpectParseErrors($"3: Invalid value for applicationRate: {rate} (value was not a decimal)");
         }
 
         [Test]
