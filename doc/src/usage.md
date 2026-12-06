@@ -33,7 +33,8 @@ applied to them. If this argument is not given, Phonix reads from standard input
 
 `-o filename`; `--out filename`  
 The filename to which to write output forms that the rules have applied to. If this
-argument is not given, Phonix writes to standard output.
+argument is not given, Phonix writes to standard output. It can't be the *phonix-file* or
+the `-i` file.
 
 `-q`; `--quiet`  
 When this option is present, Phonix doesn’t print any errors except for fatal error

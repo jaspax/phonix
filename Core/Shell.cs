@@ -384,6 +384,13 @@ namespace Phonix
             {
                 throw new ArgumentException("--check can't be combined with --dump-json or --trace-json");
             }
+            foreach (var (other, what) in new[] { (rv.PhonixFile, "Phonix file"), (rv.InFile, "input file") })
+            {
+                if (SamePath(rv.OutFile, other))
+                {
+                    throw new ArgumentException(String.Format("-o {0} would overwrite the {1}", rv.OutFile, what));
+                }
+            }
             if (rv.TraceFile != null)
             {
                 if (rv.DumpJson)
