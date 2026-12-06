@@ -135,6 +135,14 @@ namespace Phonix.TestE2E
         }
 
         [Test]
+        public void MissingImportOnTwoLines()
+        {
+            JsonAssert.Equal("""
+                [{"severity": "error", "file": "test.phonix", "line": 4, "message": "Could not find file 'nonesuch.phonix'"}]
+                """, Check(Inventory + "import\n    nonesuch.phonix\n", 2));
+        }
+
+        [Test]
         public void MissingFile()
         {
             var run = new PhonixRun();

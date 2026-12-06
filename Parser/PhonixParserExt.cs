@@ -103,7 +103,8 @@ namespace Phonix.Parse
             {
                 // with --check, a missing import is an error like any other,
                 // so that the rest of the file is checked
-                _errors.Report(((ITokenStream) InputStream).LT(-1).Line, String.Format("Could not find file '{0}'", ex.FileName));
+                _errors.Report(CurrentDeclarationLine ?? ((ITokenStream) InputStream).LT(-1).Line,
+                    String.Format("Could not find file '{0}'", ex.FileName));
                 return;
             }
             importParser.ParseBegin += (s) => this.ParseBegin?.Invoke(s);
