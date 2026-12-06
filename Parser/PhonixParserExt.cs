@@ -17,11 +17,32 @@ namespace Phonix.Parse
         // --dump-json. It's passed on to the parsers of imported files.
         internal PhonologyListing Listing { get; set; }
 
+        // When set, errors are added here instead of printed, for --check.
+        // It's passed on to the parsers of imported files.
+        internal Diagnostics Diagnostics
+        {
+            get { return _errors.Diagnostics; }
+            set { _errors.Diagnostics = value; }
+        }
+
+        internal string CurrentFile
+        {
+            get { return _currentFile; }
+        }
+
+        // The line on which the declaration being parsed begins. Listeners
+        // exit a rule while it's still the parser's context.
+        internal int? CurrentDeclarationLine
+        {
+            get { return Context?.Start?.Line; }
+        }
+
         public event Action<string> ParseBegin;
         public event Action<string> ParseEnd;
 
         public void Parse(Phonology phono)
         {
+            Diagnostics?.BeginFile(this);
             try
             {
                 ParseBegin?.Invoke(_currentFile);
@@ -50,6 +71,7 @@ namespace Phonix.Parse
             finally
             {
                 ParseEnd?.Invoke(_currentFile);
+                Diagnostics?.EndFile();
             }
         }
 
@@ -72,7 +94,19 @@ namespace Phonix.Parse
 
         internal void ParseImport(string importFile, Phonology phono)
         {
-            var importParser = FileParser(_currentFile, importFile);
+            PhonixParser importParser;
+            try
+            {
+                importParser = FileParser(_currentFile, importFile);
+            }
+            catch (FileNotFoundException ex) when (Diagnostics != null)
+            {
+                // with --check, a missing import is an error like any other,
+                // so that the rest of the file is checked
+                _errors.Report(CurrentDeclarationLine ?? ((ITokenStream) InputStream).LT(-1).Line,
+                    String.Format("Could not find file '{0}'", ex.FileName));
+                return;
+            }
             importParser.ParseBegin += (s) => this.ParseBegin?.Invoke(s);
             importParser.ParseEnd += (s) => this.ParseEnd?.Invoke(s);
             if (Listing != null)
@@ -80,7 +114,16 @@ namespace Phonix.Parse
                 Listing.AddImport(_currentFile, importParser._currentFile);
                 importParser.Listing = Listing;
             }
-            importParser.Parse(phono);
+            importParser.Diagnostics = Diagnostics;
+            try
+            {
+                importParser.Parse(phono);
+            }
+            catch (ParseException) when (Diagnostics != null)
+            {
+                // with --check, go on to check the rest of this file
+                _errors.ImportFailed();
+            }
         }
 
         // this is the public method for parsing a root file

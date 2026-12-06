@@ -87,10 +87,14 @@ namespace Phonix.Parse
             get { return _rules.Count; }
         }
 
+        // Raised with the description of each rule as it's added
+        public event Action<JsonObject> RuleDescribed;
+
         public void AddRule(AbstractRule rule, JsonObject description)
         {
             _ruleIndexes[rule] = _rules.Count;
             _rules.Add((JsonNode) description);
+            RuleDescribed?.Invoke(description);
         }
 
         // Where a rule was declared, and its index in the rules array

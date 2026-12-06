@@ -12,11 +12,20 @@ namespace Phonix.Parse
     //     <file> line <n>, column <c>: <message>
     //
     // or without the column for semantic errors, which only know their line.
+    // With --check, they're added to Diagnostics instead.
     internal class ErrorReporter : BaseErrorListener, IAntlrErrorListener<int>
     {
         private readonly string _fileName;
 
         public bool HasErrors { get; private set; }
+
+        public Diagnostics Diagnostics { get; set; }
+
+        // An imported file had errors, which have been reported
+        public void ImportFailed()
+        {
+            HasErrors = true;
+        }
 
         public ErrorReporter(string fileName)
         {
@@ -26,12 +35,26 @@ namespace Phonix.Parse
         public void Report(int line, string message)
         {
             HasErrors = true;
-            Console.Error.WriteLine("{0} line {1}: {2}", _fileName, line, message);
+            if (Diagnostics != null)
+            {
+                Diagnostics.Error(_fileName, line, null, message);
+            }
+            else
+            {
+                Console.Error.WriteLine("{0} line {1}: {2}", _fileName, line, message);
+            }
         }
 
         private void Print(int line, int column, string message)
         {
-            Console.Error.WriteLine("{0} line {1}, column {2}: {3}", _fileName, line, column + 1, message);
+            if (Diagnostics != null)
+            {
+                Diagnostics.Error(_fileName, line, column + 1, message);
+            }
+            else
+            {
+                Console.Error.WriteLine("{0} line {1}, column {2}: {3}", _fileName, line, column + 1, message);
+            }
         }
 
         // The only text the lexer can't turn into tokens is a quoted string
@@ -51,13 +74,25 @@ namespace Phonix.Parse
             if (text == "'" || text == "\"")
             {
                 string otherQuote = text == "'" ? "\"" : "'";
-                Print(line, column, String.Format(
+                LexerError(line, column, String.Format(
                     "Quoted string has no closing {0}. To use {0} itself as a symbol, quote it with the other quote: {1}{0}{1}",
                     text, otherQuote));
             }
             else
             {
-                Print(line, column, String.Format("Unexpected character '{0}'", text));
+                LexerError(line, column, String.Format("Unexpected character '{0}'", text));
+            }
+        }
+
+        private void LexerError(int line, int column, string message)
+        {
+            if (Diagnostics != null)
+            {
+                Diagnostics.LexerError(line, column + 1, message);
+            }
+            else
+            {
+                Print(line, column, message);
             }
         }
 

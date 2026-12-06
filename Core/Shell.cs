@@ -35,6 +35,7 @@ namespace Phonix
             public string OutFile;
             public string TraceFile;
             public bool DumpJson;
+            public bool Check;
             public Log.Level LogLevel = Log.Level.Warning;
             public Log.Level WarningLevel = Log.Level.Error;
 
@@ -104,6 +105,12 @@ namespace Phonix
                 config = ParseArgs(args);
                 config.Open();
 
+                if (config.Check)
+                {
+                    rv = Check(config);
+                    return (int) rv;
+                }
+
                 Phonology phono = new Phonology();
                 PhonixParser parser = PhonixParser.FileParser(config.PhonixFile);
                 logger = new Log(config.LogLevel, config.WarningLevel, Console.Error, phono, parser);
@@ -170,6 +177,49 @@ namespace Phonix
             }
 
             return (int) rv;
+        }
+
+        // --check: parse only, and write the errors and warnings as JSON, not
+        // to stderr. A missing import is an error at the import, like any
+        // other, so that the rest of the file is still checked.
+        private static ExitCode Check(Config config)
+        {
+            var rv = ExitCode.Success;
+            var diagnostics = new Diagnostics();
+            try
+            {
+                var phono = new Phonology();
+                var parser = PhonixParser.FileParser(config.PhonixFile);
+                var listing = new PhonologyListing(phono);
+                parser.Listing = listing;
+                parser.Diagnostics = diagnostics;
+                UnboundVariables.CheckEach(listing, diagnostics);
+
+                phono.SymbolSet.SymbolRedefined += (old, newer) => diagnostics.Warning(Log.SymbolRedefinedMessage(old, newer));
+                phono.SymbolSet.SymbolDuplicate += (old, newer) => diagnostics.Warning(Log.SymbolDuplicateMessage(old, newer));
+                phono.RuleSet.RuleRedefined += (old, newer) => diagnostics.Warning(Log.RuleRedefinedMessage(old, newer));
+
+                try
+                {
+                    parser.Parse(phono);
+                }
+                catch (ParseException)
+                {
+                    // the errors are in diagnostics
+                }
+            }
+            catch (FileNotFoundException fex)
+            {
+                diagnostics.Error(fex.FileName, null, null, String.Format("Could not find file '{0}'", fex.FileName));
+                rv = ExitCode.FileNotFound;
+            }
+
+            if (rv == ExitCode.Success && diagnostics.HasErrors)
+            {
+                rv = ExitCode.ParseError;
+            }
+            WriteJson(config, diagnostics.Write);
+            return rv;
         }
 
         // JSON is written as UTF-8 whatever the console's encoding, to the -o
@@ -297,6 +347,10 @@ namespace Phonix
                         rv.DumpJson = true;
                         break;
 
+                    case "--check":
+                        rv.Check = true;
+                        break;
+
                     case "--trace-json":
                     {
                         if (++i >= args.Length)
@@ -325,6 +379,17 @@ namespace Phonix
             if (rv.PhonixFile == null)
             {
                 throw new ArgumentException("You must give the name of a Phonix file");
+            }
+            if (rv.Check && (rv.DumpJson || rv.TraceFile != null))
+            {
+                throw new ArgumentException("--check can't be combined with --dump-json or --trace-json");
+            }
+            foreach (var (other, what) in new[] { (rv.PhonixFile, "Phonix file"), (rv.InFile, "input file") })
+            {
+                if (SamePath(rv.OutFile, other))
+                {
+                    throw new ArgumentException(String.Format("-o {0} would overwrite the {1}", rv.OutFile, what));
+                }
             }
             if (rv.TraceFile != null)
             {
@@ -374,6 +439,7 @@ namespace Phonix
                     "   -w, --warn-fatal    exit on the first warning, as a fatal error\n" +
                     "   --dump-json         print the compiled phonology as JSON, and exit\n" +
                     "   --trace-json FILE   write each rule applied to each word to FILE, as JSON Lines\n" +
+                    "   --check             check the Phonix file, print its errors and warnings as JSON, and exit\n" +
                     "   -h, --help          show this help message\n" +
                     "   --version           show the phonix version\n\n" +
                     "For documentation of the Phonix language, see " + ProjectUrl;

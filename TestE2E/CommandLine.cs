@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace Phonix.TestE2E
@@ -37,6 +38,22 @@ namespace Phonix.TestE2E
             var run = new PhonixRun();
             run.Run(PhonixRun.StdImports, "", "-i", "nosuch.txt");
             run.Expect(BadArgument, "", String.Format("Could not find file '{0}'.\n", Path.Combine(run.Dir, "nosuch.txt")));
+        }
+
+        [TestCase("test.phonix", "Phonix file")]
+        [TestCase("words.txt", "input file")]
+        [TestCase("test.phonix", "Phonix file", "--check")]
+        [TestCase("test.phonix", "Phonix file", "--dump-json")]
+        public void OutputWouldOverwriteAnotherFile(string output, string what, params string[] more)
+        {
+            var run = new PhonixRun();
+            run.WriteFile("words.txt", "a\n");
+            var args = new List<string> { "-i", "words.txt", "-o", output };
+            args.AddRange(more);
+            run.Run(PhonixRun.StdImports, "", args.ToArray())
+                .Expect(BadArgument, "", $"-o {output} would overwrite the {what}\n");
+            Assert.That(run.ReadFile("test.phonix"), Is.EqualTo(PhonixRun.StdImports));
+            Assert.That(run.ReadFile("words.txt"), Is.EqualTo("a\n"));
         }
 
         [Test]

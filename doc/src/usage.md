@@ -33,7 +33,8 @@ applied to them. If this argument is not given, Phonix reads from standard input
 
 `-o filename`; `--out filename`  
 The filename to which to write output forms that the rules have applied to. If this
-argument is not given, Phonix writes to standard output.
+argument is not given, Phonix writes to standard output. It can't be the *phonix-file* or
+the `-i` file.
 
 `-q`; `--quiet`  
 When this option is present, Phonix doesn’t print any errors except for fatal error
@@ -57,6 +58,11 @@ with status 4. Combined with `-q`, that warning is the only message printed.
 Prints the phonology that Phonix compiled from the *phonix-file* and its imports as JSON,
 for tools that work with Phonix files, then exits without reading a lexicon. It's written
 to the `-o` file if one is given. See [Machine-Readable Output](json.md).
+
+`--check`  
+Checks the *phonix-file* and its imports and prints the errors and warnings found as JSON,
+instead of to the standard error stream, then exits without reading a lexicon. It's
+written to the `-o` file if one is given. See [Machine-Readable Output](json.md).
 
 `--trace-json` *file*  
 Writes each word as read, each rule that changed it, and each word as written out to
