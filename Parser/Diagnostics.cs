@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -16,38 +17,78 @@ namespace Phonix.Parse
 
         private readonly JsonArray _diagnostics = new JsonArray();
 
-        // the parsers of the file being parsed and the files importing it,
-        // innermost last, which say where a warning was found
-        private readonly Stack<PhonixParser> _parsers = new Stack<PhonixParser>();
+        // The files being parsed: the innermost import last. Each has its
+        // parser, which says where a warning was found, and the errors the
+        // lexer found in it that haven't been added yet. The lexer reads a
+        // whole file before the parser begins, so its errors are held back
+        // until the parser reaches them, to keep the diagnostics in order.
+        private class OpenFile
+        {
+            public PhonixParser Parser;
+            public readonly List<(int Line, int Column, string Message)> LexerErrors = new List<(int, int, string)>();
+        }
+        private readonly Stack<OpenFile> _files = new Stack<OpenFile>();
 
         public bool HasErrors { get; private set; }
 
         public void Error(string file, int? line, int? column, string message)
         {
+            AddLexerErrors(line);
             HasErrors = true;
             Add("error", file, line, column, message);
         }
 
         public void Warning(string file, int? line, string message)
         {
+            AddLexerErrors(line);
             Add("warning", file, line, null, message);
         }
 
         // A warning about the declaration being parsed
         public void Warning(string message)
         {
-            var parser = _parsers.Count > 0 ? _parsers.Peek() : null;
+            var parser = _files.Count > 0 ? _files.Peek().Parser : null;
             Warning(parser?.CurrentFile, parser?.CurrentDeclarationLine, message);
+        }
+
+        // An error the lexer found in the file being parsed
+        public void LexerError(int line, int column, string message)
+        {
+            HasErrors = true;
+            _files.Peek().LexerErrors.Add((line, column, message));
         }
 
         public void BeginFile(PhonixParser parser)
         {
-            _parsers.Push(parser);
+            // an import comes after the errors before it in the importing file
+            if (_files.Count > 0)
+            {
+                AddLexerErrors(_files.Peek().Parser.CurrentDeclarationLine);
+            }
+            _files.Push(new OpenFile { Parser = parser });
         }
 
         public void EndFile()
         {
-            _parsers.Pop();
+            AddLexerErrors(null);
+            _files.Pop();
+        }
+
+        // Adds the lexer errors of the file being parsed up to `line` (a
+        // lexer error comes first on the same line), or all of them
+        private void AddLexerErrors(int? line)
+        {
+            if (_files.Count == 0)
+            {
+                return;
+            }
+            var file = _files.Peek();
+            var ready = file.LexerErrors.Where(e => line == null || e.Line <= line).ToList();
+            foreach (var error in ready)
+            {
+                file.LexerErrors.Remove(error);
+                Add("error", file.Parser.CurrentFile, error.Line, error.Column, error.Message);
+            }
         }
 
         private void Add(string severity, string file, int? line, int? column, string message)

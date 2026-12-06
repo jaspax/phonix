@@ -92,6 +92,23 @@ namespace Phonix.TestE2E
         }
 
         [Test]
+        public void LexerErrorsInOrder()
+        {
+            // the lexer reads the whole file before the parser begins
+            var run = new PhonixRun();
+            run.WriteFile("inv.phonix", Inventory + "symbol a [+cons]\n");
+            JsonAssert.Equal("""
+                [
+                    {"severity": "warning", "file": "inv.phonix", "line": 4, "message": "Symbol a changed from [-cons] to [+cons]"},
+                    {"severity": "warning", "file": "test.phonix", "line": 2, "message": "Symbol b is identical to symbol a"},
+                    {"severity": "error", "file": "test.phonix", "line": 3, "column": 10, "message":
+                     "Quoted string has no closing \". To use \" itself as a symbol, quote it with the other quote: '\"'"},
+                    {"severity": "error", "file": "test.phonix", "line": 4, "column": 1, "message": "Expected '[', but found the end of the file"}
+                ]
+                """, Check(run, "import inv.phonix\nsymbol b [+cons]\nsymbol c \"\n", 2));
+        }
+
+        [Test]
         public void DiagnosticsInImportsHaveTheirFile()
         {
             var run = new PhonixRun();

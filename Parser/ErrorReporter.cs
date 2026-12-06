@@ -74,13 +74,25 @@ namespace Phonix.Parse
             if (text == "'" || text == "\"")
             {
                 string otherQuote = text == "'" ? "\"" : "'";
-                Print(line, column, String.Format(
+                LexerError(line, column, String.Format(
                     "Quoted string has no closing {0}. To use {0} itself as a symbol, quote it with the other quote: {1}{0}{1}",
                     text, otherQuote));
             }
             else
             {
-                Print(line, column, String.Format("Unexpected character '{0}'", text));
+                LexerError(line, column, String.Format("Unexpected character '{0}'", text));
+            }
+        }
+
+        private void LexerError(int line, int column, string message)
+        {
+            if (Diagnostics != null)
+            {
+                Diagnostics.LexerError(line, column + 1, message);
+            }
+            else
+            {
+                Print(line, column, message);
             }
         }
 
