@@ -58,8 +58,9 @@ jobs:
       - name: End-to-end tests
         run: dotnet test TestE2E/Phonix.TestE2E.csproj -c Release --no-build --logger "trx;LogFileName=e2e.trx"
 
-      # Release binary: self-contained single file. Re-run the E2E suite against it
-      # to prove the trimmed, published build behaves like the one tested above.
+      # Release binary: a native executable compiled ahead of time (Native AOT), on
+      # each OS's own runner since AOT can't cross-compile. Re-run the E2E suite against
+      # it to prove the AOT build behaves like the one tested above.
       - name: Publish ${{ matrix.rid }}
         run: dotnet publish Core -c Release -r ${{ matrix.rid }} -o dist/${{ matrix.rid }}
 

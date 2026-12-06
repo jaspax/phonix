@@ -19,21 +19,32 @@
 
   <!--
     Release binaries: `dotnet publish Core -c Release -r <rid>` (or `make publish`)
-    produces one self-contained executable that needs no .NET install. Supported RIDs:
+    produces one native executable that needs no .NET install. Supported RIDs:
     linux-x64, win-x64, osx-arm64.
+
+    They are compiled ahead of time (Native AOT), which implies trimming. phonix is
+    typically run many times on short inputs, and a JIT build spends most of such a
+    run compiling code: a one-word run takes ~250 ms as a JIT single-file build and
+    ~10 ms with AOT, and AOT is still ~3x faster on 1000 words (perf/). The binary is
+    ~3 MB. AOT can't cross-compile between operating systems, so each RID is published
+    on its own OS, which needs that platform's native toolchain (clang on Linux, Xcode
+    on macOS, the Visual Studio C++ build tools on Windows).
+
+    Trade-off: AOT stack traces name methods but have no file/line numbers, so crash
+    reports (Core/Crash.cs) don't either; they still record the program, arguments
+    and input needed to reproduce the crash.
   -->
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
     <SelfContained>true</SelfContained>
-    <PublishSingleFile>true</PublishSingleFile>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <!-- ~74 MB -> ~13 MB. Verified against the E2E suite and the perf corpus
-         (identical output and debug trace). -->
-    <PublishTrimmed>true</PublishTrimmed>
+    <PublishAot>true</PublishAot>
     <!-- no dependency on libicu on Linux; phonix does no culture-sensitive text work -->
     <InvariantGlobalization>true</InvariantGlobalization>
-    <!-- keep file/line numbers in crash reports without shipping a separate .pdb -->
-    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <!-- Report code that AOT or trimming can't handle in every build, not only when
+       publishing (warnings are errors, see Directory.Build.props). -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>

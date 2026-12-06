@@ -24,7 +24,7 @@ The `Makefile` wraps the common cases:
 
 `make build`, `make test` - as above (`make unittest` / `make teste2e` run one suite)
 
-`make publish` - build the self-contained single-file release binary for this machine into
+`make publish` - build the native (AOT-compiled) release binary for this machine into
 `dist/<rid>/` (override with e.g. `make publish RID=win-x64`; supported RIDs are
 `linux-x64`, `win-x64` and `osx-arm64`)
 
