@@ -59,6 +59,9 @@ The single highest-leverage change; everything else builds on it.
   SmartScreen workarounds). Builds are trimmed, compressed, and use invariant globalization
   (no libicu dependency), which takes them from ~74 MB to ~13 MB. The trimmed build passes the
   full E2E suite and gives identical output and debug traces on `perf/` and an IPA sample.
+  Later, the release binaries switched to **Native AOT** (~3 MB): JIT compilation was most
+  of the time of a short run, which AOT cuts from ~250 ms to ~10 ms, for callers that run
+  phonix many times. AOT stack traces lose file/line numbers.
   The version now comes from `Resx/version`. `make publish` / `make testpublish`; CI
   publishes each RID, re-runs E2E against it, and uploads it as an artifact.
 

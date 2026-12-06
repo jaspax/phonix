@@ -106,10 +106,15 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
 - **Building needs Java 11+** (`JAVA_HOME` or `java` on `PATH`): the `Antlr4BuildTasks`
   package runs the ANTLR4 tool on `Parser/Phonix.g4` during `dotnet build` and generates the
   lexer, parser and listener into `obj/`. The tool jar is downloaded on first build.
-- **Release binaries** are self-contained, trimmed single files:
+- **Release binaries** are native executables compiled ahead of time (Native AOT, which
+  makes startup ~25x faster than a JIT build; see `Core/Phonix.csproj`):
   `dotnet publish Core -c Release -r <rid>` or `make publish [RID=...]` → `dist/<rid>/`.
-  Supported RIDs: `linux-x64`, `win-x64`, `osx-arm64`. Trimming is on, so if you add
-  reflection-heavy code, check `make testpublish` (E2E against the published binary).
+  Supported RIDs: `linux-x64`, `win-x64`, `osx-arm64`. AOT can't cross-compile between
+  operating systems, so publish each RID on its own OS; it needs the platform's native
+  toolchain (clang on Linux, Xcode on macOS, the VS C++ build tools on Windows). The
+  project is marked `IsAotCompatible`, so code AOT or trimming can't handle (e.g.
+  reflection) fails the ordinary build; still check `make testpublish` (E2E against the
+  published binary) for such changes. AOT stack traces have no file/line numbers.
 - **Releases** are automated: pushing a tag `v<Resx/version>` builds, tests and publishes a
   GitHub Release (`.github/workflows/release.yml`; the process is in `CONTRIBUTING.md`).
 - The `Makefile` holds only convenience wrappers (`build`, `test`, `publish`, `doc`).

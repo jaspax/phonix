@@ -6,7 +6,8 @@ CONFIG ?= Debug
 
 MDBOOK ?= mdbook
 
-# Self-contained single-file release binary for RID (default: this machine).
+# Native (AOT-compiled) release binary for RID (default: this machine). AOT can't
+# cross-compile between operating systems, so RID must match this machine's OS.
 # Supported: linux-x64, win-x64, osx-arm64. Output goes to dist/<rid>/.
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
