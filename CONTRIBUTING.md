@@ -4,7 +4,9 @@
 
 * The [.NET 10 SDK](https://dotnet.microsoft.com/download)
 * Optional: `make`, for the convenience targets below
-* Optional: a Java runtime, only to regenerate the parser after editing `Parser/Phonix.g`
+* Java 11 or later (`JAVA_HOME`, or `java` on the `PATH`): every build runs the ANTLR4 tool
+  on `Parser/Phonix.g4` to generate the lexer and parser into `obj/` (its jar is downloaded
+  on the first build)
 * Optional: [mdBook](https://rust-lang.github.io/mdBook/) (a single binary from its
   [releases page](https://github.com/rust-lang/mdBook/releases)), only to build the manual
 
@@ -27,9 +29,6 @@ The `Makefile` wraps the common cases:
 `linux-x64`, `win-x64` and `osx-arm64`)
 
 `make testpublish` - publish, then run the end-to-end suite against the published binary
-
-`make parser` - regenerate `Parser/PhonixLexer.cs` and `Parser/PhonixParser.cs` from the
-grammar (these are committed, so this is only needed after editing `Phonix.g`)
 
 `make doc` - build the manual (Markdown in `doc/src/`, one file per chapter, ordered by
 `doc/src/SUMMARY.md`) into a website in `doc/book/`; `make docserve` serves it locally and
