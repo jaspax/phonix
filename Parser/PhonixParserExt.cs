@@ -94,6 +94,24 @@ namespace Phonix.Parse
 
         internal void ParseImport(string importFile, Phonology phono)
         {
+            // A std file is precompiled, unless a file on disk takes its
+            // place. --dump-json and --check describe each declaration from
+            // its parse tree, so they parse it.
+            if (Listing == null && Diagnostics == null && FindFile(_currentFile, importFile) == null
+                && PrecompiledLibrary.Find(importFile) is { } declarations)
+            {
+                ParseBegin?.Invoke(importFile);
+                try
+                {
+                    PrecompiledLibrary.Load(importFile, declarations, phono);
+                }
+                finally
+                {
+                    ParseEnd?.Invoke(importFile);
+                }
+                return;
+            }
+
             PhonixParser importParser;
             try
             {
@@ -142,22 +160,10 @@ namespace Phonix.Parse
                 throw new ArgumentNullException("importedFile");
             }
 
-            // check for existence explicitly: a relative path with a missing
-            // directory component throws DirectoryNotFoundException, not
-            // FileNotFoundException, when opened.
-            if (File.Exists(importedFile))
+            var path = FindFile(currentFile, importedFile);
+            if (path != null)
             {
-                return GetParserForStream(importedFile, File.OpenText(importedFile));
-            }
-
-            if (currentFile != null)
-            {
-                var currentFileDir = Path.GetDirectoryName(Path.GetFullPath(currentFile));
-                var importPath = Path.Combine(currentFileDir, importedFile);
-                if (File.Exists(importPath))
-                {
-                    return GetParserForStream(importPath, File.OpenText(importPath));
-                }
+                return GetParserForStream(path, File.OpenText(path));
             }
 
             var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(importedFile);
@@ -166,6 +172,31 @@ namespace Phonix.Parse
                 throw new FileNotFoundException(null, importedFile);
             }
             return GetParserForStream(importedFile, new StreamReader(stream));
+        }
+
+        // The path of an imported file on disk, or null if there's none (and
+        // so it can only be an embedded resource)
+        private static string FindFile(string currentFile, string importedFile)
+        {
+            // check for existence explicitly: a relative path with a missing
+            // directory component throws DirectoryNotFoundException, not
+            // FileNotFoundException, when opened.
+            if (File.Exists(importedFile))
+            {
+                return importedFile;
+            }
+
+            if (currentFile != null)
+            {
+                var currentFileDir = Path.GetDirectoryName(Path.GetFullPath(currentFile));
+                var importPath = Path.Combine(currentFileDir, importedFile);
+                if (File.Exists(importPath))
+                {
+                    return importPath;
+                }
+            }
+
+            return null;
         }
 
         private static PhonixParser GetParserForStream(string filename, TextReader reader)

@@ -16,7 +16,7 @@ else
 RID ?= linux-x64
 endif
 
-.PHONY: build test unittest teste2e publish testpublish doc docserve clean
+.PHONY: build test unittest teste2e stdlib publish testpublish doc docserve clean
 
 build:
 	$(DOTNET) build -c $(CONFIG)
@@ -30,6 +30,10 @@ unittest:
 
 teste2e:
 	$(DOTNET) test TestE2E/Phonix.TestE2E.csproj -c $(CONFIG)
+
+# regenerate Parser/PrecompiledLibrary.Generated.cs after changing a std file in Resx/
+stdlib:
+	PHONIX_UPDATE_PRECOMPILED=1 $(DOTNET) test Test/Phonix.Test.csproj -c $(CONFIG) --filter "FullyQualifiedName~PrecompiledLibraryTest.UpdateGeneratedFile"
 
 publish:
 	$(DOTNET) publish Core -c Release -r $(RID) -o dist/$(RID)
