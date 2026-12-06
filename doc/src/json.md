@@ -1,8 +1,9 @@
 # Machine-Readable Output
 
 Tools that work with Phonix files, such as programs that generate, score or compare
-phonologies, can get what Phonix makes of a file, and what its rules do to each word, from
-Phonix itself, as JSON, instead of parsing the file or the `-d` trace themselves.
+phonologies, can get what Phonix makes of a file, what its rules do to each word, and what's
+wrong with it, from Phonix itself, as JSON, instead of parsing the file, the `-d` trace or
+the error messages themselves.
 
 ## The compiled phonology: `--dump-json`
 
@@ -250,3 +251,74 @@ to (not including) `beforeEnd` of `before` became segments `start` up to `afterE
 can be, and when a rule deletes one of two identical segments, it's the one that was
 deleted. When an application changed nothing (`a => a`), the span is empty, with all three
 the same.
+
+## Errors and warnings: `--check`
+
+```text
+phonix phonix-file --check [-o output.json]
+```
+
+parses the *phonix-file* and its imports, then prints the errors and warnings found as a
+single JSON object, instead of printing them to the standard error stream, and exits
+without reading a lexicon. The exit status is 0 if there are no errors (warnings alone
+don't count, even with `-w`), 2 if there are, and 3 if the *phonix-file* doesn't exist.
+
+For example, for this file:
+
+```text
+import std.features
+import std.symbols
+symbol a [-cons +son +syll]
+rule lenite [+cons -son] => [+cont $vc] / [+syll] _ [+syll]
+rule lenite [+cons] => [+nasal]
+```
+
+the output is:
+
+```json
+{
+  "schemaVersion": 1,
+  "phonixVersion": "0.9",
+  "ok": false,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "lenite.phonix",
+      "line": 3,
+      "message": "Symbol a changed from [-bk -cons -fr -hi +lo +son +str +syll] to [-cons +son +syll]"
+    },
+    {
+      "severity": "warning",
+      "file": "lenite.phonix",
+      "line": 4,
+      "message": "In rule 'lenite': variable $vc appears in the action but not in the match or context, so it has no value"
+    },
+    {
+      "severity": "error",
+      "file": "lenite.phonix",
+      "line": 5,
+      "message": "Feature 'nasal' not found"
+    }
+  ]
+}
+```
+
+- `schemaVersion` and `phonixVersion` are as for `--dump-json`.
+- `ok`: `true` if there are no errors.
+- `diagnostics`: each error and warning, in the order found, which is the order of the
+  files and lines, with imported files where they're imported. Each has its `severity`
+  (`error` or `warning`), the `file` (named as in `--dump-json`), the `line`, for a syntax
+  error the `column`, counting from 1, and the `message`. An error about the
+  *phonix-file* itself, such as that it doesn't exist, has no `line`.
+
+The errors are those Phonix prints when it runs the file. They're each reported once, and
+the rest of the file is still checked; this includes the files that import a file with
+errors, or one that doesn't exist, which is an error at the `import`. The warnings are
+those Phonix prints as it parses a file: a symbol or rule redefined, and two identical
+symbols. A warning is at the line where the declaration it's about begins.
+
+`--check` also warns about a variable (`$feature`) in a rule's action that appears in
+neither its match nor its context. A variable takes its value from the segment it matches,
+so such a variable has none, and when the rule runs, Phonix warns and leaves that part of
+the rule out. (A variable in the excluded context doesn't count, since the rule only
+applies when that doesn't match.)

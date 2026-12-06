@@ -126,12 +126,29 @@ namespace Phonix
 
         private void LogSymbolRedefined(Symbol old, Symbol newer)
         {
-            WriteLog(Level.Warning, "Symbol {0} changed from {1} to {2}", old.Label, old.FeatureMatrix, newer.FeatureMatrix);
+            WriteLog(Level.Warning, "{0}", SymbolRedefinedMessage(old, newer));
         }
 
         private void LogSymbolDuplicate(Symbol old, Symbol newer)
         {
-            WriteLog(Level.Warning, "Symbol {0} is identical to symbol {1}", newer, old);
+            WriteLog(Level.Warning, "{0}", SymbolDuplicateMessage(old, newer));
+        }
+
+        // The warnings found while parsing, which --check also reports
+
+        internal static string SymbolRedefinedMessage(Symbol old, Symbol newer)
+        {
+            return String.Format("Symbol {0} changed from {1} to {2}", old.Label, old.FeatureMatrix, newer.FeatureMatrix);
+        }
+
+        internal static string SymbolDuplicateMessage(Symbol old, Symbol newer)
+        {
+            return String.Format("Symbol {0} is identical to symbol {1}", newer, old);
+        }
+
+        internal static string RuleRedefinedMessage(AbstractRule old, AbstractRule newer)
+        {
+            return String.Format("Rule {0} redefined", newer);
         }
 
         private void LogRuleDefined(AbstractRule r)
@@ -141,7 +158,7 @@ namespace Phonix
 
         private void LogRuleRedefined(AbstractRule old, AbstractRule newer)
         {
-            WriteLog(Level.Warning, "Rule {0} redefined", newer, old);
+            WriteLog(Level.Warning, "{0}", RuleRedefinedMessage(old, newer));
         }
 
         private void LogRuleEntered(AbstractRule rule, Word word)
