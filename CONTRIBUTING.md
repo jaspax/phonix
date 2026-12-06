@@ -30,6 +30,9 @@ The `Makefile` wraps the common cases:
 
 `make testpublish` - publish, then run the end-to-end suite against the published binary
 
+`make stdlib` - regenerate `Parser/PrecompiledLibrary.Generated.cs`, the precompiled standard
+library, after changing a `Resx/std.*` file (a unit test fails until you do)
+
 `make doc` - build the manual (Markdown in `doc/src/`, one file per chapter, ordered by
 `doc/src/SUMMARY.md`) into a website in `doc/book/`; `make docserve` serves it locally and
 rebuilds on every change. The standard library listings, the Romanian example and the

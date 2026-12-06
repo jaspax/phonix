@@ -29,7 +29,7 @@ is under way; see `MODERNIZATION.md` for status.
 | Path | Contents |
 |---|---|
 | `Core/` | The interpreter: domain model (features, symbols, segments, rules, words), rule engine, and the CLI `Shell`. ~40 source files, one class each. |
-| `Parser/` | The ANTLR4 grammar (`Phonix.g4`, syntax only, no actions); `PhonologyBuilder.cs`, the parse listener that builds the model; error handling (`ErrorReporter.cs`, the error listener that prints errors; `SyntaxErrorMessage.cs`, which words syntax errors; `DeclarationErrorStrategy.cs`, which recovers by skipping to the next declaration); partial-class extensions of the generated lexer and parser (`PhonixParserExt.cs`: `FileParser`, `Parse`, import resolution); model-construction helpers (`Util.cs`, `SemanticContext.cs`); `--dump-json` (`DeclarationRecorder.cs`, a second parse listener that describes each declaration as written and resolved; `PhonologyListing.cs`, which collects the descriptions and writes the JSON); `--check`
+| `Parser/` | The ANTLR4 grammar (`Phonix.g4`, syntax only, no actions); `PhonologyBuilder.cs`, the parse listener that builds the model; error handling (`ErrorReporter.cs`, the error listener that prints errors; `SyntaxErrorMessage.cs`, which words syntax errors; `DeclarationErrorStrategy.cs`, which recovers by skipping to the next declaration); partial-class extensions of the generated lexer and parser (`PhonixParserExt.cs`: `FileParser`, `Parse`, import resolution); the precompiled standard library (`PrecompiledLibrary.cs`, and its data, `PrecompiledLibrary.Generated.cs`); model-construction helpers (`Util.cs`, `SemanticContext.cs`); `--dump-json` (`DeclarationRecorder.cs`, a second parse listener that describes each declaration as written and resolved; `PhonologyListing.cs`, which collects the descriptions and writes the JSON); `--check`
 (`Diagnostics.cs`, which collects errors and warnings in place of `ErrorReporter` printing
 them; `UnboundVariables.cs`, a check of each rule's description). The lexer/parser C# is generated into `obj/` at build time and not committed. |
 | `Resx/` | Embedded resources compiled into the executable: the standard library (`std.features`, `std.symbols`, `std.symbols.ipa`, …) that `.phonix` files pull in via `import`, plus the `version` string. |
@@ -50,7 +50,9 @@ The data flow for a run is:
    ones). Each `Exit…` method computes a node's value from its children's values; `Util.cs`
    holds the factories it calls. `import` statements recurse into `ParseImport`, which
    resolves a path relative to the working directory, then the importing file, then as an
-   embedded `std.*` resource. Errors are printed to stderr as they're found by
+   embedded `std.*` resource. The `std.*` files are precompiled: their declarations are
+   replayed by `PrecompiledLibrary` instead of parsed, to save startup time (except with
+   `--dump-json` or `--check`, which parse them). Errors are printed to stderr as they're found by
    `ErrorReporter`: syntax errors as `<file> line <n>, column <c>: Expected X, but found Y`
    (worded by `SyntaxErrorMessage`), semantic errors from the builder as
    `<file> line <n>: <message>`. After a syntax error, `DeclarationErrorStrategy` skips the
@@ -136,7 +138,11 @@ dotnet run --project Core -- prog.phonix -i in.txt -o out.txt
   can change error messages; the E2E tests will tell you.
 - Embedded resources in `Resx/` are the standard library. Every file there is embedded
   automatically under its bare file name (e.g. `std.features`), which is the name `import`
-  and `GetManifestResourceStream` look up.
+  and `GetManifestResourceStream` look up. The `std.*` files are also precompiled into
+  `Parser/PrecompiledLibrary.Generated.cs`, which is checked in: after changing one, run
+  `make stdlib` to regenerate it (a unit test fails until you do). A std file may use only
+  what `PrecompiledLibrary` supports (features, and symbols of `+`/`-` values, one
+  declaration per line); `make stdlib` says if it doesn't.
 - `Resx/version` is the single source of truth for the version string (embedded into the
   binary, used as the assembly version, and included by the manual).
 - Don't edit `CHANGELOG.md` in feature or bug-fix PRs: per-PR entries conflict with every
