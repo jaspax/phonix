@@ -6,10 +6,6 @@ CONFIG ?= Debug
 
 MDBOOK ?= mdbook
 
-# regenerate Parser/PrecompiledLibrary.Generated.cs after changing a std file in Resx/
-stdlib:
-	PHONIX_UPDATE_PRECOMPILED=1 $(DOTNET) test Test/Phonix.Test.csproj -c $(CONFIG) --filter "FullyQualifiedName~PrecompiledLibraryTest.UpdateGeneratedFile"
-
 # Native (AOT-compiled) release binary for RID (default: this machine). AOT can't
 # cross-compile between operating systems, so RID must match this machine's OS.
 # Supported: linux-x64, win-x64, osx-arm64. Output goes to dist/<rid>/.
@@ -34,6 +30,10 @@ unittest:
 
 teste2e:
 	$(DOTNET) test TestE2E/Phonix.TestE2E.csproj -c $(CONFIG)
+
+# regenerate Parser/PrecompiledLibrary.Generated.cs after changing a std file in Resx/
+stdlib:
+	PHONIX_UPDATE_PRECOMPILED=1 $(DOTNET) test Test/Phonix.Test.csproj -c $(CONFIG) --filter "FullyQualifiedName~PrecompiledLibraryTest.UpdateGeneratedFile"
 
 publish:
 	$(DOTNET) publish Core -c Release -r $(RID) -o dist/$(RID)
