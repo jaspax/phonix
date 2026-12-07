@@ -136,6 +136,12 @@ rule e-epenthesis
 This is a familiar rule found in many Romance languages, which adds an epenthetic /e/
 following an initial cluster with /s/.
 
+A rule doesn't look for matches that begin at a segment it has inserted, so an insertion
+rule can't feed itself forever. For example, `* => a / a _ b` turns `ab` into `aab`, not
+`aaab` and so on: after the insertion, the new `a` is followed by `b` too, but the rule
+doesn't start a new match there. An inserted segment can still be part of a later match
+that begins at an older segment.
+
 The opposite of insertion is deletion, in which something becomes nothing. E.g.:
 
 ```text
