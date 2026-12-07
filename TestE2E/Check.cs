@@ -154,10 +154,10 @@ namespace Phonix.TestE2E
                 """, JsonNode.Parse(run.Stdout)["diagnostics"]);
         }
 
-        [TestCase("rule r [+cons] => [$vc]", "$vc")]
-        [TestCase("rule r [+cons] => [$vc] // [$vc] _", "$vc")]
+        [TestCase("rule r [-cons] => [$vc]", "$vc")]
+        [TestCase("rule r [-cons] => [$vc] // [$vc] _", "$vc")]
         [TestCase("rule r [$cons] => [$cons $vc] / _ [$cons]", "$vc")]
-        [TestCase("rule r [+cons] [] => [$vc] [$cons]", "$vc $cons")]
+        [TestCase("rule r [-cons] [] => [$vc] [$cons]", "$vc $cons")]
         public void UnboundVariable(string rule, string variables)
         {
             var expected = variables.Split(' ').Select(v => $$"""
@@ -169,13 +169,82 @@ namespace Phonix.TestE2E
 
         [TestCase("rule r [$vc] => [-vc]")]
         [TestCase("rule r [$vc] => [$vc]")]
-        [TestCase("rule r [+cons] => [$vc] / [$vc] _")]
-        [TestCase("rule r [+cons] => [$vc] / _ ([$vc])")]
+        [TestCase("rule r [-cons] => [$vc] / [$vc] _")]
+        [TestCase("rule r [-cons] => [$vc] / _ ([$vc])")]
         [TestCase("rule r * => [$vc] / [$vc] _")]
-        [TestCase("rule r [+cons] [$vc] => [$vc] []")]
+        [TestCase("rule r [-cons] [$vc] => [$vc] []")]
         public void BoundVariable(string rule)
         {
             JsonAssert.Equal("[]", Check(Inventory + rule + "\n", 0));
+        }
+
+        // a matrix that no symbol matches (#34)
+
+        private static string Unmatchable(string matrix, string why, int line = 4, string where = "")
+        {
+            return $$"""
+                {"severity": "warning", "file": "test.phonix", "line": {{line}}, "message":
+                 "In rule 'r': {{where}}{{matrix}} matches no symbol, since no symbol {{why}}"}
+                """;
+        }
+
+        [TestCase("rule r [-cons +vc] => *")]
+        [TestCase("rule r a => * / [-cons +vc] _")]
+        [TestCase("rule r a => * / _ ([-cons +vc])+ $")]
+        [TestCase("rule r a => * // [-cons +vc] _")]
+        public void UnmatchableMatrix(string rule)
+        {
+            JsonAssert.Equal("[" + Unmatchable("[-cons +vc]", "with -cons has +vc") + "]", Check(Inventory + rule + "\n", 0));
+        }
+
+        [Test]
+        public void UnmatchableFilter()
+        {
+            JsonAssert.Equal("[" + Unmatchable("[+vc]", "has +vc", where: "the filter ") + "]",
+                Check(Inventory + "rule r (filter=[+vc]) a => *\n", 0));
+        }
+
+        [Test]
+        public void MissingValueIsNotMinus()
+        {
+            // a has no value for vc, and so matches *vc but not -vc
+            JsonAssert.Equal("[" + Unmatchable("[-cons -vc]", "with -cons has -vc") + "]",
+                Check(Inventory + "rule r [-cons -vc] => *\n", 0));
+            JsonAssert.Equal("[]", Check(Inventory + "rule r [-cons *vc] => *\n", 0));
+        }
+
+        // a rule (before or after) or a diacritic can give a segment +vc
+        [TestCase("rule s a => [+vc]\nrule r [+vc] => a")]
+        [TestCase("rule r [+vc] => a\nrule s a => [+vc]")]
+        [TestCase("rule r [+vc] => a\nrule s a => [$vc] / [$vc] _")]
+        [TestCase("symbol ~ (diacritic) [+vc]\nrule r [+vc] => a")]
+        [TestCase("rule r [+cons] => a\nsymbol t [+cons]")]
+        public void ValueThatCanBeSetOrDeclaredLater(string program)
+        {
+            JsonAssert.Equal("[]", Check(Inventory + program + "\n", 0));
+        }
+
+        [Test]
+        public void UnmatchableScalarComparison()
+        {
+            JsonAssert.Equal("[" + Unmatchable("[tone>1]", "has tone>1", line: 3) + "]",
+                Check("feature tone (type=scalar)\nsymbol a [tone=1]\nrule r [tone>1] => [tone=1]\n", 0));
+        }
+
+        [Test]
+        public void UnmatchableInOrder()
+        {
+            JsonAssert.Equal("[" + Unmatchable("[+cons]", "has +cons") + """
+                , {"severity": "warning", "file": "test.phonix", "line": 5, "message": "Symbol b is identical to symbol a"}]
+                """, Check(Inventory + "rule r [+cons] => a\nsymbol b [-cons]\n", 0));
+        }
+
+        [Test]
+        public void UnmatchableNotCheckedWithErrors()
+        {
+            JsonAssert.Equal("""
+                [{"severity": "error", "file": "test.phonix", "line": 5, "message": "Feature 'nonesuch' not found"}]
+                """, Check(Inventory + "rule r [+cons] => a\nrule bad [+nonesuch] => a\n", 2));
         }
 
         [Test]

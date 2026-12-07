@@ -194,6 +194,7 @@ namespace Phonix
                 parser.Listing = listing;
                 parser.Diagnostics = diagnostics;
                 UnboundVariables.CheckEach(listing, diagnostics);
+                var unmatchable = new UnmatchableTerms(listing, diagnostics);
 
                 phono.SymbolSet.SymbolRedefined += (old, newer) => diagnostics.Warning(Log.SymbolRedefinedMessage(old, newer));
                 phono.SymbolSet.SymbolDuplicate += (old, newer) => diagnostics.Warning(Log.SymbolDuplicateMessage(old, newer));
@@ -206,6 +207,12 @@ namespace Phonix
                 catch (ParseException)
                 {
                     // the errors are in diagnostics
+                }
+
+                // with errors, some symbols and rules may be missing
+                if (!diagnostics.HasErrors)
+                {
+                    unmatchable.Check(phono);
                 }
             }
             catch (FileNotFoundException fex)

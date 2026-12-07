@@ -51,6 +51,21 @@ namespace Phonix.Parse
             Warning(parser?.CurrentFile, parser?.CurrentDeclarationLine, message);
         }
 
+        // Where a diagnostic about `line` of the file being parsed goes, if
+        // it's found later: the position to give InsertWarning
+        public int Position(int line)
+        {
+            AddLexerErrors(line);
+            return _diagnostics.Count;
+        }
+
+        // A warning found after the parse, put at `position` from Position.
+        // Warnings at later positions must be inserted first.
+        public void InsertWarning(int position, string file, int line, string message)
+        {
+            _diagnostics.Insert(position, Make("warning", file, line, null, message));
+        }
+
         // An error the lexer found in the file being parsed
         public void LexerError(int line, int column, string message)
         {
@@ -93,6 +108,11 @@ namespace Phonix.Parse
 
         private void Add(string severity, string file, int? line, int? column, string message)
         {
+            _diagnostics.Add((JsonNode) Make(severity, file, line, column, message));
+        }
+
+        private static JsonObject Make(string severity, string file, int? line, int? column, string message)
+        {
             var diagnostic = new JsonObject
             {
                 ["severity"] = severity,
@@ -107,7 +127,7 @@ namespace Phonix.Parse
                 diagnostic["column"] = column.Value;
             }
             diagnostic["message"] = message;
-            _diagnostics.Add((JsonNode) diagnostic);
+            return diagnostic;
         }
 
         public void Write(Stream output)

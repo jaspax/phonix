@@ -322,3 +322,18 @@ neither its match nor its context. A variable takes its value from the segment i
 so such a variable has none, and when the rule runs, Phonix warns and leaves that part of
 the rule out. (A variable in the excluded context doesn't count, since the rule only
 applies when that doesn't match.)
+
+It also warns about a feature matrix in a rule that can't match any segment, because no
+symbol has the values it asks for: in the rule's match, its context, its excluded context
+or its filter. Most often, a value is written as minus for segments that have no value for
+that feature at all. A missing value isn't minus: if the vowels are declared without `ro`
+except the rounded ones, `[+syll -ro]` matches no vowel, and the warning says so:
+
+```text
+In rule 'unround': [+syll -ro] matches no symbol, since no symbol with +syll has -ro
+```
+
+Write `[+syll *ro]` to match a vowel with no value for `ro`. A segment can also get a value
+no symbol has, from a diacritic or from a rule, so a value that some diacritic or the action
+of some rule sets isn't held against a matrix. These warnings are only given when the files
+have no errors, since then some symbols or rules may be missing.
