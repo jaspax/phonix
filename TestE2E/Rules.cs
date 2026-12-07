@@ -161,6 +161,24 @@ namespace Phonix.TestE2E
                 .ExpectOutput("kokok\nlakok\nlkakok\nalkak\n");
         }
 
+        // The excluded context is matched against the word as the scan has
+        // left it, in either direction: left to right, changing the first a
+        // makes the o that excludes the second; right to left, the second a
+        // changes before that o exists.
+        [TestCase("", "oka\nokako\noa\n")]
+        [TestCase("(direction=right-to-left) ", "oko\nokoko\noo\n")]
+        public void ExcludedOptionalElementInEitherDirection(string direction, string output)
+        {
+            Std($"rule r {direction}a => o // o ([+cons]) _", "aka\nakaka\naa\n").ExpectOutput(output);
+        }
+
+        [TestCase("", "okka\nokkakko\n")]
+        [TestCase("(direction=right-to-left) ", "okko\nokkokko\n")]
+        public void ExcludedOneOrMoreInEitherDirection(string direction, string output)
+        {
+            Std($"rule r {direction}a => o // o ([+cons])+ _", "akka\nakkakka\n").ExpectOutput(output);
+        }
+
         // --- Inserting and deleting ---
 
         [Test]
