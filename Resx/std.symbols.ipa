@@ -150,9 +150,9 @@ symbol ɐ   [-cons +son +syll -fr +bk -hi +lo -str]
 # Open #
 
 symbol a   [-cons +son +syll -fr -bk -hi +lo +str]
-symbol ɶ   [-cons +son +syll -fr -bk -hi +lo -ro +str]
+symbol ɶ   [-cons +son +syll -fr -bk -hi +lo +ro +str]
 symbol ɑ   [-cons +son +syll -fr +bk -hi +lo +str]
-symbol ɒ   [-cons +son +syll -fr +bk -hi +lo -ro +str]
+symbol ɒ   [-cons +son +syll -fr +bk -hi +lo +ro +str]
 
 ## Semivowels ##
 
