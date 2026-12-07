@@ -82,14 +82,10 @@ namespace Phonix.Test
             {
             }
 
-            try
-            {
-                rule = new Rule("Test", segs, null);
-                Assert.Fail("should have thrown exception");
-            }
-            catch (ArgumentNullException)
-            {
-            }
+            // no excluded context
+            rule = new Rule("Test", segs);
+            CollectionAssert.IsEmpty(rule.ExcludedLeft);
+            CollectionAssert.IsEmpty(rule.ExcludedRight);
         }
 
         [Test]

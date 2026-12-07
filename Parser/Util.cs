@@ -174,63 +174,20 @@ namespace Phonix.Parse
             }
         }
 
-        private static int LeftWidth(RuleContext context)
-        {
-            return context.Left.Count(seg => !(seg is WordBoundary));
-        }
-
         public static void MakeAndAddRule(string name, IEnumerable<IRuleSegment> action, RuleContext context, RuleContext excluded, ParamList plist, RuleSet ruleSet, SymbolSet symbolSet)
         {
             var contextSegs = new List<IRuleSegment>();
-            var excludedSegs = new List<IRuleSegment>();
-
-            if (context == null)
+            if (context != null)
             {
-               context = new RuleContext();
+                contextSegs.AddRange(context.Left);
             }
-            if (excluded == null)
-            {
-                // always add a non-matching segment to the excluded context if it's null
-                excluded = new RuleContext();
-                excluded.Right.Add(new ContextSegment(MatrixMatcher.NeverMatches));
-            }
-
-            // add the context segments into their list
-            contextSegs.AddRange(context.Left);
             contextSegs.AddRange(action);
-            contextSegs.AddRange(context.Right);
-
-            // the left sides of the context and the exclusion need to
-            // be aligned. We add StepSegments (which only advance the
-            // cursor) or BackstepSegments (which only move back the
-            // cursor) to accomplish this. Word boundaries don't consume a
-            // segment, so they don't count towards the width of a context.
-            int diff = LeftWidth(context) - LeftWidth(excluded);
-            if (diff > 0)
+            if (context != null)
             {
-                for (int i = 0; i < diff; i++)
-                {
-                    excludedSegs.Add(new StepSegment());
-                }
-            }
-            else if (diff < 0)
-            {
-                for (int i = 0; i > diff; i--)
-                {
-                    excludedSegs.Add(new BackstepSegment());
-                }
+                contextSegs.AddRange(context.Right);
             }
 
-            // step over the segments the action consumes. An inserting
-            // segment consumes no input, so it takes no step (#25).
-            excludedSegs.AddRange(excluded.Left);
-            foreach (var seg in action.Where(seg => !(seg is InsertingSegment)))
-            {
-                excludedSegs.Add(new StepSegment());
-            }
-            excludedSegs.AddRange(excluded.Right);
-
-            var rule = new Rule(name, contextSegs, excludedSegs);
+            var rule = new Rule(name, contextSegs, excluded?.Left, excluded?.Right);
             if (plist != null)
             {
                 foreach (string key in plist.Keys)

@@ -175,6 +175,35 @@ namespace Phonix
             mark.Restore(this);
         }
 
+        // The node MoveNext would move to, or null at the end of the word.
+        // Two enumerators with the same NextNode are at the same position.
+        internal Word.Node NextNode
+        {
+            get
+            {
+                var mark = Mark();
+                var node = MoveNext() ? _node : null;
+                Revert(mark);
+                return node;
+            }
+        }
+
+        // A new enumerator at each position before this one in the word,
+        // nearest first
+        internal List<SegmentEnumerator> EarlierPositions()
+        {
+            var positions = new List<SegmentEnumerator>();
+            var next = NextNode;
+            for (var node = next == null ? _startNode.Word.Last : next.Prev; node != null; node = node.Prev)
+            {
+                if (_filter == null || _filter.Matches(null, node.Segment))
+                {
+                    positions.Add(new MutableSegmentEnumerator(node, _filter));
+                }
+            }
+            return positions;
+        }
+
         protected void CheckValid()
         {
             if (_beforeFirst)

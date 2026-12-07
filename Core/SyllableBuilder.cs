@@ -219,7 +219,7 @@ namespace Phonix
 
             list.Add(new SyllableEnd(ctx));
 
-            var rule = new Rule("syllable", list, new IRuleSegment[] {});
+            var rule = new Rule("syllable", list);
             rule.Direction = Phonix.Direction.Leftward;
 
             return rule;

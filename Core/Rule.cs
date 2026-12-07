@@ -13,17 +13,30 @@ namespace Phonix
 
     public sealed class Rule : AbstractRule
     {
-        public Rule(string name, IEnumerable<IRuleSegment> segments, IEnumerable<IRuleSegment> excluded)
+        // A rule matches `segments`: its left context, then its action (the
+        // segments that aren't match-only), then its right context. It
+        // doesn't apply where its excluded context matches: `excludedLeft`
+        // ending just before the action, and `excludedRight` beginning just
+        // after it. With neither, there is no excluded context.
+        public Rule(string name, IEnumerable<IRuleSegment> segments,
+                IEnumerable<IRuleSegment> excludedLeft = null, IEnumerable<IRuleSegment> excludedRight = null)
             : base(name)
         {
-            if (segments == null || excluded == null)
+            if (segments == null)
             {
-                throw new ArgumentNullException();
+                throw new ArgumentNullException(nameof(segments));
             }
 
             Segments = new List<IRuleSegment>(segments);
-            ExcludedSegments = new List<IRuleSegment>(excluded);
-            _hasExcluded = ExcludedSegments.Count() > 0;
+            _hasExcluded = excludedLeft != null || excludedRight != null;
+            ExcludedLeft = new List<IRuleSegment>(excludedLeft ?? Enumerable.Empty<IRuleSegment>());
+            ExcludedRight = new List<IRuleSegment>(excludedRight ?? Enumerable.Empty<IRuleSegment>());
+
+            var leftContext = Segments.TakeWhile(seg => seg.IsMatchOnlySegment).ToList();
+            _leftContext = leftContext;
+            _rest = Segments.Skip(leftContext.Count).ToList();
+            // an inserting segment consumes no input (#25)
+            _actionWidth = _rest.TakeWhile(seg => !seg.IsMatchOnlySegment).Count(seg => !(seg is InsertingSegment));
 
             UndefinedVariableUsed += (r, v) => {};
             ScalarValueRangeViolation += (r, f, v) => {};
@@ -31,8 +44,12 @@ namespace Phonix
         }
 
         public readonly IEnumerable<IRuleSegment> Segments;
-        public readonly IEnumerable<IRuleSegment> ExcludedSegments;
-        private readonly bool _hasExcluded = false;
+        public readonly IEnumerable<IRuleSegment> ExcludedLeft;
+        public readonly IEnumerable<IRuleSegment> ExcludedRight;
+        private readonly bool _hasExcluded;
+        private readonly IEnumerable<IRuleSegment> _leftContext;
+        private readonly IEnumerable<IRuleSegment> _rest;
+        private readonly int _actionWidth;
         private Random _random = new Random();
 
         public IMatrixMatcher Filter { get; set; }
@@ -142,15 +159,7 @@ namespace Phonix
                 }
 
                 var ctx = new RuleContext();
-
-                // match all of the segments
-                if (!MatchesSegments(slice, Segments, ctx))
-                {
-                    continue;
-                }
-
-                // ensure that we don't match the excluded segments
-                if (_hasExcluded && MatchesSegments(slice, ExcludedSegments, ctx))
+                if (!Matches(slice, ctx))
                 {
                     continue;
                 }
@@ -183,16 +192,70 @@ namespace Phonix
             yield break;
         }
 
-        private static bool MatchesSegments(WordSlice slice, IEnumerable<IRuleSegment> segments, RuleContext ctx)
+        // Whether the rule applies at `slice`: its segments match there,
+        // binding the variables in `ctx`, and its excluded context doesn't
+        private bool Matches(WordSlice slice, RuleContext ctx)
         {
-            using (var seg = slice.GetEnumerator())
+            using (var pos = slice.GetEnumerator())
             {
-                foreach (var ruleSeg in segments)
+                if (!MatchesSegments(pos, _leftContext, ctx))
                 {
-                    if (!ruleSeg.Matches(ctx, seg))
-                    {
-                        return false;
-                    }
+                    return false;
+                }
+                var actionStart = pos.Mark();
+                if (!MatchesSegments(pos, _rest, ctx))
+                {
+                    return false;
+                }
+                pos.Revert(actionStart);
+                return !(_hasExcluded && MatchesExcluded(pos, ctx));
+            }
+        }
+
+        // Whether the excluded context matches around the action that
+        // begins at `actionStart`. Its left side can be longer or shorter
+        // than the rule's, and optional and repeated elements make its width
+        // vary (#39, #40, #41), so it's tried from each position before the
+        // action that it might begin at, and has to end at the action.
+        private bool MatchesExcluded(SegmentEnumerator actionStart, RuleContext ctx)
+        {
+            var action = actionStart.NextNode;
+            var starts = actionStart.EarlierPositions();
+            starts.Insert(0, actionStart);
+            foreach (var pos in starts)
+            {
+                // the excluded context binds no variables for the action
+                var excludedCtx = ctx.Clone();
+                if (MatchesSegments(pos, ExcludedLeft, excludedCtx)
+                    && pos.NextNode == action
+                    && Step(pos, _actionWidth)
+                    && MatchesSegments(pos, ExcludedRight, excludedCtx))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool Step(SegmentEnumerator pos, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (!pos.MoveNext())
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static bool MatchesSegments(SegmentEnumerator pos, IEnumerable<IRuleSegment> segments, RuleContext ctx)
+        {
+            foreach (var ruleSeg in segments)
+            {
+                if (!ruleSeg.Matches(ctx, pos))
+                {
+                    return false;
                 }
             }
             return true;

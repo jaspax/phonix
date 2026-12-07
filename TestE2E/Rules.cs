@@ -122,6 +122,63 @@ namespace Phonix.TestE2E
             Std("rule r [+cont] => [+vc] / $ a _ // $ _", "afa\n").ExpectOutput("ava\n");
         }
 
+        // Optional and repeated elements make a context's width vary, so the
+        // excluded context has to end where the action begins, however many
+        // segments either context matched.
+
+        [Test]
+        public void ExcludedContextWithOptionalElementInMainContext()
+        {
+            // #39
+            Std("rule r a => o / [+cons] ([+cons]) _ $ // l _", "kala\nkaka\n").ExpectOutput("kala\nkako\n");
+        }
+
+        [Test]
+        public void ExcludedOptionalElementAfterLeftBoundary()
+        {
+            // #40: the optional consonant is absent in `aka`
+            Std("rule r a => o / _ $ // $ ([+cons]) [+syll] [+cons] _", "aka\nkaka\nkalaka\n")
+                .ExpectOutput("aka\nkaka\nkalako\n");
+        }
+
+        [Test]
+        public void ExcludedOneOrMore()
+        {
+            // #41
+            Std("rule r o => a / _ $ // $ l ([+cons])+ _", "lo\nlko\nlkko\n").ExpectOutput("la\nlko\nlkko\n");
+        }
+
+        [Test]
+        public void ExcludedZeroOrMore()
+        {
+            Std("rule r o => a / _ $ // $ l ([+cons])* _", "lo\nlko\nlkko\nlao\n").ExpectOutput("lo\nlko\nlkko\nlaa\n");
+        }
+
+        [Test]
+        public void ExcludedOptionalElementWithMainContextOnBothSides()
+        {
+            Std("rule r a => o / [+cons] _ [+cons] // l ([+cons]) _", "kakak\nlakak\nlkakak\nalkak\n")
+                .ExpectOutput("kokok\nlakok\nlkakok\nalkak\n");
+        }
+
+        // The excluded context is matched against the word as the scan has
+        // left it, in either direction: left to right, changing the first a
+        // makes the o that excludes the second; right to left, the second a
+        // changes before that o exists.
+        [TestCase("", "oka\nokako\noa\n")]
+        [TestCase("(direction=right-to-left) ", "oko\nokoko\noo\n")]
+        public void ExcludedOptionalElementInEitherDirection(string direction, string output)
+        {
+            Std($"rule r {direction}a => o // o ([+cons]) _", "aka\nakaka\naa\n").ExpectOutput(output);
+        }
+
+        [TestCase("", "okka\nokkakko\n")]
+        [TestCase("(direction=right-to-left) ", "okko\nokkokko\n")]
+        public void ExcludedOneOrMoreInEitherDirection(string direction, string output)
+        {
+            Std($"rule r {direction}a => o // o ([+cons])+ _", "akka\nakkakka\n").ExpectOutput(output);
+        }
+
         // --- Inserting and deleting ---
 
         [Test]
@@ -155,6 +212,12 @@ namespace Phonix.TestE2E
         public void InsertionWithExcludedContextOnBothSides()
         {
             Std("rule ins * => i / _ a // k _ a t", "kat\nkap\nsat\n").ExpectOutput("kat\nkiap\nsiat\n");
+        }
+
+        [Test]
+        public void InsertionAtTheEndWithExcludedLeftContext()
+        {
+            Std("rule ins * => i / t _ $ // a ([+cont]) t _", "at\nast\nut\n").ExpectOutput("at\nast\nuti\n");
         }
 
         [Test]
