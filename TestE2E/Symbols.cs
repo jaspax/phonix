@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace Phonix.TestE2E
 {
@@ -153,6 +154,22 @@ namespace Phonix.TestE2E
                 rule r a => [+nas -vc]
                 """, "ata\n", "-o", "out.txt").Expect(0, "", "");
             Assert.That(run.ReadFile("out.txt"), Is.EqualTo("a\u0325\u0303ta\u0325\u0303\n"));
+        }
+
+        // In the standard symbols, -ro marks a labial consonant, and a rounded
+        // vocoid is +ro (manual §"Rules", on the Labial node), so no vocoid is
+        // -ro. ɶ and ɒ (& and Q) were.
+        [TestCase("std.symbols")]
+        [TestCase("std.symbols.ipa")]
+        public void NoVocoidIsMinusRound(string symbols)
+        {
+            var run = new PhonixRun();
+            run.Run($"import std.features\nimport {symbols}\n", "", "--dump-json");
+            Assert.That(run.ExitCode, Is.EqualTo(0), run.Stderr);
+            var minusRound = System.Text.Json.Nodes.JsonNode.Parse(run.Stdout)["symbols"].AsArray()
+                .Where(s => (string) s["features"]["cons"] == "-" && (string) s["features"]["ro"] == "-")
+                .Select(s => (string) s["symbol"]);
+            Assert.That(minusRound, Is.Empty);
         }
 
         // the manual's §"Symbol Macros" example
