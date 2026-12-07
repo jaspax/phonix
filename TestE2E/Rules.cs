@@ -157,6 +157,29 @@ namespace Phonix.TestE2E
             Std("rule ins * => i / _ a // k _ a t", "kat\nkap\nsat\n").ExpectOutput("kat\nkiap\nsiat\n");
         }
 
+        // A rule doesn't scan the segments it inserts, so an insertion that
+        // matches its own result applies once at each place, instead of
+        // forever (#38).
+
+        [Test]
+        public void InsertionMatchingItsOwnResult()
+        {
+            Std("rule ins * => a / a _ b", "ab\naabab\n").ExpectOutput("aab\naaabaab\n");
+        }
+
+        [Test]
+        public void InsertionMatchingItsOwnResultRightToLeft()
+        {
+            Std("rule ins (direction=right-to-left) * => a / _ a", "ba\naa\n").ExpectOutput("baa\naaaa\n");
+        }
+
+        [Test]
+        public void InsertionInTheContextOfALaterMatch()
+        {
+            // the inserted segment can't begin a match, but can be part of one
+            Std("rule ins * => a / a a _ b", "aab\n").ExpectOutput("aaaab\n");
+        }
+
         [Test]
         public void DeletionWithExcludedRightContext()
         {

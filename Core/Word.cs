@@ -41,14 +41,24 @@ namespace Phonix
             return Slice(dir, MatrixMatcher.AlwaysMatches);
         }
 
+        // A slice starting at each segment, in the order a rule scans the
+        // word. Only the segments the word had when the scan began start a
+        // slice: one a rule inserts while scanning isn't scanned again, or an
+        // insertion that matches its own result would go on forever (#38).
         public IEnumerable<WordSlice> Slice(Direction dir, IMatrixMatcher filter)
         {
+            var scanned = new HashSet<Node>();
+            for (var node = First; node != null; node = node.Next)
+            {
+                scanned.Add(node);
+            }
+
             for (var currNode = (dir == Direction.Rightward ? First : Last);
                      currNode != null;
                      currNode = (dir == Direction.Rightward ? currNode.Next : currNode.Prev))
             {
-                // skip over deleted segments
-                if (currNode.Deleted)
+                // skip over deleted and inserted segments
+                if (currNode.Deleted || !scanned.Contains(currNode))
                 {
                     continue;
                 }
