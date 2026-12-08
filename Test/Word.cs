@@ -63,6 +63,9 @@ namespace Phonix.Test
             ClassicAssert.IsTrue(iter.MoveNext());
             ClassicAssert.AreEqual("c", SpellSlice(iter.Current));
 
+            ClassicAssert.IsTrue(iter.MoveNext(), "the end of the word");
+            ClassicAssert.AreEqual("", SpellSlice(iter.Current));
+
             ClassicAssert.IsFalse(iter.MoveNext());
         }
 
@@ -72,6 +75,9 @@ namespace Phonix.Test
             var word = GetTestWord();
 
             var iter = word.Slice(Direction.Leftward).GetEnumerator();
+            ClassicAssert.IsTrue(iter.MoveNext(), "the end of the word");
+            ClassicAssert.AreEqual("", SpellSlice(iter.Current));
+
             ClassicAssert.IsTrue(iter.MoveNext());
             ClassicAssert.AreEqual("c", SpellSlice(iter.Current));
             
@@ -101,6 +107,9 @@ namespace Phonix.Test
             ClassicAssert.IsTrue(iter.MoveNext());
             ClassicAssert.AreEqual("c", SpellSlice(iter.Current));
             
+            ClassicAssert.IsTrue(iter.MoveNext(), "the end of the word");
+            ClassicAssert.AreEqual("", SpellSlice(iter.Current));
+
             ClassicAssert.IsFalse(iter.MoveNext());
         }
 
@@ -115,6 +124,9 @@ namespace Phonix.Test
             var filter = new MatrixMatcher(fm);
 
             var iter = word.Slice(Direction.Leftward, filter).GetEnumerator();
+            ClassicAssert.IsTrue(iter.MoveNext(), "the end of the word");
+            ClassicAssert.AreEqual("", SpellSlice(iter.Current));
+
             ClassicAssert.IsTrue(iter.MoveNext());
             ClassicAssert.AreEqual("c", SpellSlice(iter.Current));
             
@@ -145,6 +157,7 @@ namespace Phonix.Test
         {
             var word = GetTestWord();
             var iter = word.Slice(Direction.Leftward).GetEnumerator();
+            iter.MoveNext(); // the end of the word
             iter.MoveNext();
             iter.MoveNext(); // get two segments in the slice
 

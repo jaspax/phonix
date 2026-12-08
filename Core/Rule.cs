@@ -147,6 +147,9 @@ namespace Phonix
 
         internal IEnumerable<WordSlice> AppliedEnumeration(Word word)
         {
+            // whether the rule has inserted at the end of the word: it can
+            // get there from more than one start, but inserts there once
+            bool insertedAtEnd = false;
             foreach (var slice in word.Slice(Direction, Filter))
             {
                 if (_applicationRate < 1.0)
@@ -159,10 +162,11 @@ namespace Phonix
                 }
 
                 var ctx = new RuleContext();
-                if (!Matches(slice, ctx))
+                if (!Matches(slice, ctx, out bool atEnd) || (atEnd && insertedAtEnd))
                 {
                     continue;
                 }
+                insertedAtEnd |= atEnd;
 
                 // apply all of the segments
                 using (var mutableSegment = slice.GetMutableEnumerator())
@@ -193,15 +197,32 @@ namespace Phonix
         }
 
         // Whether the rule applies at `slice`: its segments match there,
-        // binding the variables in `ctx`, and its excluded context doesn't
-        private bool Matches(WordSlice slice, RuleContext ctx)
+        // binding the variables in `ctx`, and its excluded context doesn't.
+        // `atEnd` says whether its action is an insertion at the end of the
+        // word.
+        private bool Matches(WordSlice slice, RuleContext ctx, out bool atEnd)
         {
+            atEnd = false;
+            // At the end of the word, only an insertion applies, with a left
+            // context that takes up no segments. What follows the start
+            // there was inserted earlier in the scan, and an inserted segment
+            // can't begin a match (#38, #47).
+            if (slice.AtEnd && _actionWidth > 0)
+            {
+                return false;
+            }
             using (var pos = slice.GetEnumerator())
             {
+                var start = pos.NextNode;
                 if (!MatchesSegments(pos, _leftContext, ctx))
                 {
                     return false;
                 }
+                if (slice.AtEnd && pos.NextNode != start)
+                {
+                    return false;
+                }
+                atEnd = _actionWidth == 0 && (slice.AtEnd || pos.NextNode == null);
                 var actionStart = pos.Mark();
                 if (!MatchesSegments(pos, _rest, ctx))
                 {
@@ -271,9 +292,9 @@ namespace Phonix
                 var seg = Segments.GetEnumerator();
                 var pos = slice.GetEnumerator();
 
-                // get the first segment in the slice
-                pos.MoveNext();
-                firstSliceSeg = pos.Current;
+                // get the first segment in the slice (none, if it starts at
+                // the end of the word)
+                firstSliceSeg = pos.MoveNext() ? pos.Current : null;
                 pos = slice.GetEnumerator(); // reset the pos
 
                 // match until we get to the current segment, so that we can

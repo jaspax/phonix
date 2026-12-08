@@ -243,6 +243,82 @@ namespace Phonix.TestE2E
             Std("rule ins * => i / t _ $ // a ([+cont]) t _", "at\nast\nut\n").ExpectOutput("at\nast\nuti\n");
         }
 
+        // A rule also looks for a match that begins after the last segment,
+        // so an insertion with nothing before it can go at the end (#47).
+        // It inserts there once, even if it also gets there from a match
+        // that begins earlier.
+
+        [Test]
+        public void InsertionAtTheEnd()
+        {
+            Std("rule ins * => i / _ $", "tulda\nkala\n").ExpectOutput("tuldai\nkalai\n");
+        }
+
+        [Test]
+        public void InsertionAtTheEndRightToLeft()
+        {
+            Std("rule ins (direction=right-to-left) * => i / _ $", "tulda\nkala\n").ExpectOutput("tuldai\nkalai\n");
+        }
+
+        [Test]
+        public void InsertionAtTheStartRightToLeft()
+        {
+            Std("rule ins (direction=right-to-left) * => i / $ _", "tulda\nkala\n").ExpectOutput("itulda\nikala\n");
+        }
+
+        [Test]
+        public void InsertionAtTheEndWithExcludedContext()
+        {
+            Std("rule ins * => i / _ $ // a _", "tulda\nkalt\n").ExpectOutput("tulda\nkalti\n");
+        }
+
+        [Test]
+        public void InsertionAtTheEndWithExcludedContextRightToLeft()
+        {
+            Std("rule ins (direction=right-to-left) * => i / _ $ // a _", "tulda\nkalt\n").ExpectOutput("tulda\nkalti\n");
+        }
+
+        [Test]
+        public void InsertionAtTheEndAfterAnOptionalSegment()
+        {
+            // reaches the end from the match that begins at the last segment
+            // (if it's a consonant) and from the one that begins after it
+            Std("rule ins * => i / ([+cons]) _ $", "kalt\nkala\n").ExpectOutput("kalti\nkalai\n");
+        }
+
+        [Test]
+        public void InsertionAtTheEndAfterAnOptionalSegmentRightToLeft()
+        {
+            Std("rule ins (direction=right-to-left) * => i / ([+cons]) _ $", "kalt\nkala\n").ExpectOutput("kalti\nkalai\n");
+        }
+
+        [Test]
+        public void InsertionAtTheEndAfterAnySegment()
+        {
+            Std("rule ins * => i / [] _ $", "kalt\n").ExpectOutput("kalti\n");
+        }
+
+        [Test]
+        public void InsertionAtTheEndWithAFilter()
+        {
+            // the filter hides the inserted `t` and the final consonants, so
+            // the match that begins at the last vowel ends at the end too
+            Std("rule ins (filter=[+syll]) * => t / ([+syll]) _ $", "kalt\n").ExpectOutput("katlt\n");
+        }
+
+        [Test]
+        public void InsertionAtTheEndWithAFilterRightToLeft()
+        {
+            Std("rule ins (filter=[+syll] direction=right-to-left) * => t / ([+syll]) _ $", "kalt\n").ExpectOutput("katlt\n");
+        }
+
+        [Test]
+        public void InsertionWithNoContext()
+        {
+            // goes before every segment and at the end
+            Std("rule ins * => i", "ka\n").ExpectOutput("ikiai\n");
+        }
+
         [Test]
         public void DeletionWithExcludedRightContext()
         {
