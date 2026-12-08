@@ -4,6 +4,36 @@
 
 <!-- Written at release time from the git history; PRs don't add entries here. -->
 
+## 0.10.1 (08 Dec 2026)
+
+### Performance
+
+- Release binaries are now compiled ahead of time (Native AOT) instead of being JIT-compiled
+  at startup. A short run starts about 25 times faster (e.g. 248 ms to 9 ms for one word with
+  the standard features and symbols), and the binary shrinks from about 13 MB to 3 MB.
+  Crash reports from release binaries no longer have file and line numbers (#36)
+- The standard library (`std.*`) is precompiled into the binary instead of parsed at each
+  import, which roughly halves a short run again (#37)
+
+### Language
+
+- An excluded context (`//`) is now found wherever it ends at the rule's action. Phonix
+  aligned it with the rule as if every element were one segment wide, so an excluded
+  context, or a main left context, with an optional or repeated element (`(x)`, `(x)*`,
+  `(x)+`) was tested at the wrong position, and the rule applied where it was excluded
+  (#39, #40, #41)
+- A rule no longer starts a match at a segment it has itself inserted. An insertion whose
+  context matches its own result, such as `* => a / a _ b`, used to apply again at each new
+  segment and never finish; now it applies at most once at each segment of the word as it
+  was before the rule. An inserted segment can still be part of the context of a later
+  match (#38)
+
+### Standard library
+
+- The open rounded vowels `ɶ` and `ɒ` (`&` and `Q` in `std.symbols`) are now `+ro`; they
+  were `-ro`, the value the standard symbols use for labial consonants. Rules that match
+  on `ro` may give different results for these two vowels (#45)
+
 ## 0.10 (06 Dec 2026)
 
 ### Machine-readable output
