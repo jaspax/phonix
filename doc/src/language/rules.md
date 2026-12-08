@@ -236,7 +236,12 @@ rule nasal-assimilate-mod2
 
 In this case we are trying to set the value of `son` in the rule action, but the value for
 `son` is not defined anywhere else in the rule. Since this usually indicates a mistake,
-Phonix issues a warning and leaves the value of `son` unchanged.
+Phonix issues a warning each time the rule applies, and leaves the segment whose action
+uses `$son` unchanged: here it doesn't set `nas` either. (If that segment is one the rule
+inserts, it isn't inserted.) The rule's other segments still change. The same holds for a
+variable of any kind of feature, including node features such as `$Place`. The `--check`
+option (see [Errors and warnings](../json.md#errors-and-warnings---check)) reports such
+variables, with their line, without running the rule.
 
 ## Node feature values
 

@@ -319,6 +319,6 @@ symbols. A warning is at the line where the declaration it's about begins.
 
 `--check` also warns about a variable (`$feature`) in a rule's action that appears in
 neither its match nor its context. A variable takes its value from the segment it matches,
-so such a variable has none, and when the rule runs, Phonix warns and leaves that part of
-the rule out. (A variable in the excluded context doesn't count, since the rule only
+so such a variable has none, and when the rule runs, Phonix warns and leaves the segment
+whose action uses it unchanged (see [Rule variables](language/rules.md#rule-variables)). (A variable in the excluded context doesn't count, since the rule only
 applies when that doesn't match.)

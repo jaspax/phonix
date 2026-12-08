@@ -141,7 +141,10 @@ namespace Phonix
                 }
                 else
                 {
-                    throw new InvalidOperationException("undefined variable used");
+                    // the node wasn't bound in the match or context. As
+                    // for other variables, the rule warns and leaves this
+                    // segment alone.
+                    throw new UndefinedFeatureVariableException(this);
                 }
             }
 

@@ -7,7 +7,8 @@ namespace Phonix.Parse
     // For --check: finds the variables ($feature) in a rule's action that
     // appear in neither its match nor its context. A variable takes its
     // value where it's matched, so these have none, and the rule leaves the
-    // feature alone (with a warning each time it applies). The excluded
+    // segment whose action uses one unchanged (with a warning each time it
+    // applies). The excluded
     // context doesn't count: the rule only applies when it doesn't match.
     internal static class UnboundVariables
     {

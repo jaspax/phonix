@@ -126,6 +126,20 @@ namespace Phonix.Test
         }
 
         [Test]
+        public void CombineNodeVariableUndefined()
+        {
+            // like a feature variable, so a rule can catch it and warn (#48)
+            var fs = FeatureSetTest.GetTestSet();
+            var node = fs.Get<NodeFeature>("Node1");
+            var test = new MatrixCombiner(new ICombinable[] { node.VariableValue });
+            var ctx = new RuleContext();
+
+            var ex = Assert.Throws<UndefinedFeatureVariableException>(
+                () => test.Combine(ctx, new MutableSegment(FeatureMatrixTest.MatrixB)));
+            ClassicAssert.AreSame(node.VariableValue, ex.Variable);
+        }
+
+        [Test]
         public void CombineVariableNullContext()
         {
             var fs = FeatureSetTest.GetTestSet();

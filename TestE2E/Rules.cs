@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace Phonix.TestE2E
 {
@@ -302,6 +303,51 @@ namespace Phonix.TestE2E
         {
             Std("rule nam2 [-cont] => [$nas $son] / _ [-cont $nas]", "adma\n").Expect(0, "adma\n",
                 "In rule 'nam2': variable $son used without appearing in rule context; some parts of this rule may be skipped\n");
+        }
+
+        // An unbound variable of any kind leaves the segment whose action it's
+        // in unchanged (here, not even +cont is set), and warns each time the
+        // rule applies; the rule's other segments still change. A node
+        // variable crashed instead (#48).
+        private const string AllFeatureKinds = PhonixRun.StdImports + """
+            feature u (type=unary)
+            feature sc (type=scalar min=0 max=3)
+            feature N (type=node children=u,sc)
+
+            """;
+
+        [TestCase("$vc")]   // binary
+        [TestCase("$u")]    // unary
+        [TestCase("$sc")]   // scalar
+        [TestCase("$Place")]  // node
+        [TestCase("$ROOT")] // node of nodes
+        [TestCase("$N")]    // node of unary and scalar
+        public void UnboundActionVariableLeavesSegmentUnchanged(string variable)
+        {
+            PhonixRun.Program(AllFeatureKinds + "rule r [+cons] a => [+cont " + variable + "] i\n", "pa\nka\nta\n").Expect(0,
+                "pi\nki\nti\n",
+                string.Concat(Enumerable.Repeat(
+                    "In rule 'r': variable " + variable + " used without appearing in rule context; some parts of this rule may be skipped\n", 3)));
+        }
+
+        [TestCase("$vc")]
+        [TestCase("$u")]
+        [TestCase("$sc")]
+        [TestCase("$ROOT")]
+        public void UnboundVariableInInsertionInsertsNothing(string variable)
+        {
+            PhonixRun.Program(AllFeatureKinds + "rule r * => [+cons " + variable + "] / a _ e\n", "ae\no\n").Expect(0,
+                "ae\no\n",
+                "In rule 'r': variable " + variable + " used without appearing in rule context; some parts of this rule may be skipped\n");
+        }
+
+        [Test]
+        public void UnboundNodeVariableIssue48()
+        {
+            // the rule from #48, which crashed when it applied
+            Std("rule kl [-son +hi +bk] l => [$ROOT] j / [+syll] _", "kane\noklu\n").Expect(0,
+                "kane\nokju\n",
+                "In rule 'kl': variable $ROOT used without appearing in rule context; some parts of this rule may be skipped\n");
         }
 
         // --- Node feature values, assimilation, gemination ---
