@@ -42,15 +42,26 @@ namespace Phonix
         }
 
         // A slice starting at each segment, in the order a rule scans the
-        // word. Only the segments the word had when the scan began start a
-        // slice: one a rule inserts while scanning isn't scanned again, or an
-        // insertion that matches its own result would go on forever (#38).
+        // word, and one starting after the last segment, where an insertion
+        // at the end of the word goes (#47). Only the segments the word had
+        // when the scan began start a slice: one a rule inserts while
+        // scanning isn't scanned again, or an insertion that matches its own
+        // result would go on forever (#38).
         public IEnumerable<WordSlice> Slice(Direction dir, IMatrixMatcher filter)
         {
             var scanned = new HashSet<Node>();
             for (var node = First; node != null; node = node.Next)
             {
                 scanned.Add(node);
+            }
+
+            if (dir == Direction.Leftward)
+            {
+                var end = EndSlice(scanned, filter);
+                if (end != null)
+                {
+                    yield return end;
+                }
             }
 
             for (var currNode = (dir == Direction.Rightward ? First : Last);
@@ -63,13 +74,43 @@ namespace Phonix
                     continue;
                 }
 
-                if (filter == null || filter.Matches(null, currNode.Segment))
+                if (Matches(filter, currNode))
                 {
                     yield return new WordSlice(currNode, filter);
                 }
             }
 
+            if (dir == Direction.Rightward)
+            {
+                var end = EndSlice(scanned, filter);
+                if (end != null)
+                {
+                    yield return end;
+                }
+            }
+
             yield break;
+        }
+
+        // The slice starting after the last of the `scanned` segments still
+        // in the word (that the filter matches), or null if there are none.
+        // Segments inserted after that one follow the start, so an insertion
+        // at the end isn't made again after one made earlier in the scan.
+        private WordSlice EndSlice(HashSet<Node> scanned, IMatrixMatcher filter)
+        {
+            for (var node = Last; node != null; node = node.Prev)
+            {
+                if (scanned.Contains(node) && Matches(filter, node))
+                {
+                    return new WordSlice(node, filter, afterNode: true);
+                }
+            }
+            return null;
+        }
+
+        private static bool Matches(IMatrixMatcher filter, Node node)
+        {
+            return filter == null || filter.Matches(null, node.Segment);
         }
 
 #region IEnumerable(T) members

@@ -7,7 +7,9 @@ namespace Phonix
 {
     public abstract class SegmentEnumerator : IEnumerator<Segment>
     {
-        internal SegmentEnumerator(Word.Node node, IMatrixMatcher filter)
+        // An enumerator that starts just before `node`, or with
+        // `afterNode`, just after it (with `node` as its Current)
+        internal SegmentEnumerator(Word.Node node, IMatrixMatcher filter, bool afterNode = false)
         {
             if (node == null)
             {
@@ -21,10 +23,12 @@ namespace Phonix
             _startNode = node;
             _lastNode = node.Word.Last;
             _filter = filter;
+            _afterNode = afterNode;
             Reset();
         }
 
         private readonly IMatrixMatcher _filter;
+        private readonly bool _afterNode;
 
         internal Word.Node _node;
         internal Word.Node _startNode;
@@ -157,7 +161,7 @@ namespace Phonix
         public void Reset()
         {
             _node = _startNode;
-            _beforeFirst = true;
+            _beforeFirst = !_afterNode;
             _afterLast = false;
         }
 

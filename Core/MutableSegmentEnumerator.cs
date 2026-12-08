@@ -4,8 +4,8 @@ namespace Phonix
 {
     public sealed class MutableSegmentEnumerator : SegmentEnumerator, IEnumerator<MutableSegment>
     {
-        internal MutableSegmentEnumerator(Word.Node node, IMatrixMatcher filter)
-            : base(node, filter)
+        internal MutableSegmentEnumerator(Word.Node node, IMatrixMatcher filter, bool afterNode = false)
+            : base(node, filter, afterNode)
         {
         }
 
